@@ -9,6 +9,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import ch.mcfx.urs.UrsApplication
 import ch.mcfx.urs.location.GradientMode
+import ch.mcfx.urs.location.LineWidthMode
 import ch.mcfx.urs.location.LocationActivityRecognitionManager
 import ch.mcfx.urs.location.LocationCapture
 import ch.mcfx.urs.location.LocationCaptureModeManager
@@ -47,6 +48,18 @@ class LocationHistorySettingsViewModel(
 
     private val _gradientMode = MutableStateFlow(settingsStore.gradientMode())
     val gradientMode: StateFlow<GradientMode> = _gradientMode.asStateFlow()
+
+    private val _lineWidthMode = MutableStateFlow(settingsStore.lineWidthMode())
+    val lineWidthMode: StateFlow<LineWidthMode> = _lineWidthMode.asStateFlow()
+
+    private val _lineWidthFixedDp = MutableStateFlow(settingsStore.lineWidthFixedDp())
+    val lineWidthFixedDp: StateFlow<Float> = _lineWidthFixedDp.asStateFlow()
+
+    private val _lineWidthThickDp = MutableStateFlow(settingsStore.lineWidthThickDp())
+    val lineWidthThickDp: StateFlow<Float> = _lineWidthThickDp.asStateFlow()
+
+    private val _lineWidthThinDp = MutableStateFlow(settingsStore.lineWidthThinDp())
+    val lineWidthThinDp: StateFlow<Float> = _lineWidthThinDp.asStateFlow()
 
     private val _trackHaloEnabled = MutableStateFlow(settingsStore.isTrackHaloEnabled())
     val trackHaloEnabled: StateFlow<Boolean> = _trackHaloEnabled.asStateFlow()
@@ -217,6 +230,26 @@ class LocationHistorySettingsViewModel(
     fun setGradientMode(mode: GradientMode) {
         settingsStore.setGradientMode(mode)
         _gradientMode.value = mode
+    }
+
+    fun setLineWidthMode(mode: LineWidthMode) {
+        settingsStore.setLineWidthMode(mode)
+        _lineWidthMode.value = mode
+    }
+
+    fun setLineWidthFixedDp(dp: Float) {
+        settingsStore.setLineWidthFixedDp(dp)
+        _lineWidthFixedDp.value = dp
+    }
+
+    fun setLineWidthThickDp(dp: Float) {
+        settingsStore.setLineWidthThickDp(dp)
+        _lineWidthThickDp.value = dp
+    }
+
+    fun setLineWidthThinDp(dp: Float) {
+        settingsStore.setLineWidthThinDp(dp)
+        _lineWidthThinDp.value = dp
     }
 
     fun setTrackHaloEnabled(enabled: Boolean) {

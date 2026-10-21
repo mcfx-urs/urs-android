@@ -47,6 +47,7 @@ import ch.mcfx.urs.R
 import ch.mcfx.urs.ui.components.UrsCard
 import ch.mcfx.urs.ui.components.UrsCheckbox
 import ch.mcfx.urs.location.GradientMode
+import ch.mcfx.urs.location.LineWidthMode
 import ch.mcfx.urs.breadcrumbs.TimeRange
 import ch.mcfx.urs.ui.components.UrsColorWheelDialog
 import ch.mcfx.urs.ui.components.UrsDropdownField
@@ -79,6 +80,7 @@ private val GEOFENCE_RADIUS_OPTIONS_METERS = listOf(50L, 100L, 150L, 200L, 300L,
 private val STILL_FALLBACK_OPTIONS_MINUTES = listOf(0L, 5L, 10L, 15L, 30L, 60L)
 private val MAX_GRADIENT_CHUNKS_OPTIONS = listOf(10, 15, 20, 30, 50, 75, 100)
 private val MIN_GRADIENT_CHUNK_METERS_OPTIONS = listOf(10L, 25L, 50L, 100L, 200L)
+private val LINE_WIDTH_DP_OPTIONS = listOf(0.25f, 0.5f, 0.75f, 1f, 1.5f, 2f, 3f, 4f, 5f, 6f, 8f)
 
 @Composable
 fun LocationHistorySettingsScreen(
@@ -90,6 +92,10 @@ fun LocationHistorySettingsScreen(
     val precisionModeEnabled by viewModel.precisionModeEnabled.collectAsStateWithLifecycle()
     val trackColors by viewModel.trackColors.collectAsStateWithLifecycle()
     val gradientMode by viewModel.gradientMode.collectAsStateWithLifecycle()
+    val lineWidthMode by viewModel.lineWidthMode.collectAsStateWithLifecycle()
+    val lineWidthFixedDp by viewModel.lineWidthFixedDp.collectAsStateWithLifecycle()
+    val lineWidthThickDp by viewModel.lineWidthThickDp.collectAsStateWithLifecycle()
+    val lineWidthThinDp by viewModel.lineWidthThinDp.collectAsStateWithLifecycle()
     val trackHaloEnabled by viewModel.trackHaloEnabled.collectAsStateWithLifecycle()
     val segmentChunkingCutoff by viewModel.segmentChunkingCutoff.collectAsStateWithLifecycle()
     val maxGradientChunksPerSegment by viewModel.maxGradientChunksPerSegment.collectAsStateWithLifecycle()
@@ -502,6 +508,52 @@ fun LocationHistorySettingsScreen(
                     )
                 }
 
+                UrsText(stringResource(R.string.location_history_line_width), style = UrsTheme.typography.body)
+                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                    UrsFilterChip(
+                        label = stringResource(R.string.location_history_line_width_fixed),
+                        selected = lineWidthMode == LineWidthMode.FIXED,
+                        onClick = { viewModel.setLineWidthMode(LineWidthMode.FIXED) },
+                    )
+                    UrsFilterChip(
+                        label = stringResource(R.string.location_history_line_width_variable),
+                        selected = lineWidthMode == LineWidthMode.VARIABLE,
+                        onClick = { viewModel.setLineWidthMode(LineWidthMode.VARIABLE) },
+                    )
+                }
+                if (lineWidthMode == LineWidthMode.FIXED) {
+                    UrsDropdownField(
+                        label = stringResource(R.string.location_history_line_width_fixed_label),
+                        options = LINE_WIDTH_DP_OPTIONS,
+                        selectedLabel = lineWidthLabel(lineWidthFixedDp),
+                        optionLabel = ::lineWidthLabel,
+                        onSelect = viewModel::setLineWidthFixedDp,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                } else {
+                    UrsText(
+                        stringResource(R.string.location_history_line_width_variable_hint),
+                        style = UrsTheme.typography.caption,
+                        color = colors.onSurfaceMuted,
+                    )
+                    UrsDropdownField(
+                        label = stringResource(R.string.location_history_line_width_thick_label),
+                        options = LINE_WIDTH_DP_OPTIONS,
+                        selectedLabel = lineWidthLabel(lineWidthThickDp),
+                        optionLabel = ::lineWidthLabel,
+                        onSelect = viewModel::setLineWidthThickDp,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    UrsDropdownField(
+                        label = stringResource(R.string.location_history_line_width_thin_label),
+                        options = LINE_WIDTH_DP_OPTIONS,
+                        selectedLabel = lineWidthLabel(lineWidthThinDp),
+                        optionLabel = ::lineWidthLabel,
+                        onSelect = viewModel::setLineWidthThinDp,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -569,6 +621,9 @@ fun LocationHistorySettingsScreen(
         )
     }
 }
+
+private fun lineWidthLabel(dp: Float): String =
+    (if (dp % 1f == 0f) dp.toInt().toString() else dp.toString()) + " dp"
 
 @Composable
 private fun PermissionRow(

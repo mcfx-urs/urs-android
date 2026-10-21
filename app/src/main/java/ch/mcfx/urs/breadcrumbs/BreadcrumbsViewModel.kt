@@ -11,6 +11,7 @@ import ch.mcfx.urs.data.LocationHistoryRepository
 import ch.mcfx.urs.data.local.LocationHistoryDao
 import ch.mcfx.urs.data.local.LocationHistoryEntity
 import ch.mcfx.urs.location.GradientMode
+import ch.mcfx.urs.location.LineWidthMode
 import ch.mcfx.urs.location.LocationHistorySettingsStore
 import java.time.Instant
 import java.time.LocalDate
@@ -23,6 +24,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlin.math.ln
 
 /**
  * Approximate day-based windows rather than calendar-month arithmetic — good
@@ -107,11 +109,29 @@ data class BreadcrumbsPointsState(val range: BreadcrumbsRange, val points: List<
  */
 data class TrackStyle(
     val gradientStops: List<Int>,
+    val lineWidth: TrackLineWidth,
     val haloEnabled: Boolean,
     val segmentChunkingCutoffDays: Long?,
     val maxGradientChunksPerSegment: Int,
     val minGradientChunkMeters: Double,
 )
+
+private const val LINE_WIDTH_THICK_UP_TO_KM = 5.0
+private const val LINE_WIDTH_THIN_FROM_KM = 200.0
+
+/**
+ * Track line width. In variable mode the width runs from [thickDp] (route up
+ * to 5 km) down to [thinDp] (route of 200 km or more), interpolated on a
+ * logarithmic distance scale.
+ */
+data class TrackLineWidth(val variable: Boolean, val fixedDp: Float, val thickDp: Float, val thinDp: Float) {
+    fun dpForDistanceKm(totalKm: Double): Float {
+        if (!variable) return fixedDp
+        val t = (ln(totalKm.coerceIn(LINE_WIDTH_THICK_UP_TO_KM, LINE_WIDTH_THIN_FROM_KM) / LINE_WIDTH_THICK_UP_TO_KM) /
+            ln(LINE_WIDTH_THIN_FROM_KM / LINE_WIDTH_THICK_UP_TO_KM)).toFloat()
+        return thickDp + (thinDp - thickDp) * t
+    }
+}
 
 /** Oldest-point brightness as a fraction of the base colour's own value — never fully black unless the base colour itself is. */
 private const val INTENSITY_MIN_VALUE_FRACTION = 0.25f
@@ -154,6 +174,12 @@ class BreadcrumbsViewModel(
             // stored colour — one fewer setting to keep in sync.
             GradientMode.INTENSITY -> intensityGradientStops(settingsStore.trackColors().last())
         },
+        lineWidth = TrackLineWidth(
+            variable = settingsStore.lineWidthMode() == LineWidthMode.VARIABLE,
+            fixedDp = settingsStore.lineWidthFixedDp(),
+            thickDp = settingsStore.lineWidthThickDp(),
+            thinDp = settingsStore.lineWidthThinDp(),
+        ),
         haloEnabled = settingsStore.isTrackHaloEnabled(),
         segmentChunkingCutoffDays = settingsStore.segmentChunkingCutoff().days,
         maxGradientChunksPerSegment = settingsStore.maxGradientChunksPerSegment(),

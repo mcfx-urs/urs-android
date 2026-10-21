@@ -71,6 +71,9 @@ private const val DEFAULT_ZOOM = 12.0
 /** Extra margin around the fitted points' bounding box so the outermost points don't sit flush against the screen edge. */
 private const val BOUNDING_BOX_PADDING_SCALE = 1.25f
 
+/** How much wider the contrasting outline is than the track line itself. */
+private const val HALO_EXTRA_WIDTH_DP = 4f
+
 // "Muted" base-map filter: drop most of the tile colour and lift it toward
 // white, so a bright track sits clearly on top. Applied to osmdroid's tiles
 // overlay, no alternative tile provider needed.
@@ -182,6 +185,7 @@ fun BreadcrumbsScreen(viewModel: BreadcrumbsViewModel = viewModel(factory = Brea
             // ahead-of-itself) dropdown selection. See BreadcrumbsPointsState.
             selectedRange = pointsState.range,
             gradientStopsArgb = trackStyle.gradientStops,
+            lineWidth = trackStyle.lineWidth,
             haloEnabled = trackStyle.haloEnabled,
             haloColorArgb = haloColorArgb,
             muted = mutedMap,
@@ -405,6 +409,7 @@ private fun BreadcrumbsView(
     points: List<LocationHistoryEntity>,
     selectedRange: BreadcrumbsRange,
     gradientStopsArgb: List<Int>,
+    lineWidth: TrackLineWidth,
     haloEnabled: Boolean,
     haloColorArgb: Int,
     muted: Boolean,
@@ -511,6 +516,14 @@ private fun BreadcrumbsView(
             view.overlayManager.tilesOverlay.setColorFilter(if (muted) MUTED_TILE_FILTER else null)
             val geoPoints = points.map { GeoPoint(it.latitude, it.longitude) }
             val density = context.resources.displayMetrics.density
+            val segmentDistancesKm = (1 until points.size).map { i ->
+                LocationUtils.haversineKm(
+                    points[i - 1].latitude, points[i - 1].longitude,
+                    points[i].latitude, points[i].longitude,
+                )
+            }
+            val totalDistanceKm = segmentDistancesKm.sum()
+            val lineWidthPx = lineWidth.dpForDistanceKm(totalDistanceKm) * density
 
             // Optional contrasting casing: one continuous wide stroke in a
             // near-white / near-black colour, drawn first so the coloured
@@ -522,7 +535,7 @@ private fun BreadcrumbsView(
                     Polyline(view).apply {
                         setPoints(geoPoints)
                         outlinePaint.color = haloColorArgb
-                        outlinePaint.strokeWidth = 7f * density
+                        outlinePaint.strokeWidth = lineWidthPx + HALO_EXTRA_WIDTH_DP * density
                     },
                 )
             }
@@ -564,13 +577,6 @@ private fun BreadcrumbsView(
             }
             if (points.size >= 2) {
                 val lastIndex = points.size - 1
-                val segmentDistancesKm = (1 until points.size).map { i ->
-                    LocationUtils.haversineKm(
-                        points[i - 1].latitude, points[i - 1].longitude,
-                        points[i].latitude, points[i].longitude,
-                    )
-                }
-                val totalDistanceKm = segmentDistancesKm.sum()
                 var cumulativeDistanceKm = 0.0
                 for (i in 1 until points.size) {
                     val segmentKm = segmentDistancesKm[i - 1]
@@ -600,7 +606,7 @@ private fun BreadcrumbsView(
                                     ),
                                 )
                                 outlinePaint.color = blendGradientStops(gradientStopsArgb, fraction)
-                                outlinePaint.strokeWidth = 3f * density
+                                outlinePaint.strokeWidth = lineWidthPx
                             },
                         )
                     }

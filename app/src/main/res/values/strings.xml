@@ -361,6 +361,13 @@
     <string name="location_history_track_base_color">Track colour</string>
     <string name="location_history_track_base_color_hint">Varies from dim to full brightness, oldest to newest. Tap the colour to change it.</string>
     <string name="location_history_track_color_pick">Pick a colour</string>
+    <string name="location_history_line_width">Line width</string>
+    <string name="location_history_line_width_fixed">Fixed</string>
+    <string name="location_history_line_width_variable">Variable</string>
+    <string name="location_history_line_width_fixed_label">Width</string>
+    <string name="location_history_line_width_thick_label">Width for short routes (up to 5 km)</string>
+    <string name="location_history_line_width_thin_label">Width for long routes (200 km and more)</string>
+    <string name="location_history_line_width_variable_hint">The longer the visible route, the thinner the line.</string>
     <string name="location_history_track_halo">Contrasting outline</string>
     <string name="location_history_chunking_section_title">Segment chunking</string>
     <string name="location_history_chunking_description">Splits each track segment into smaller pieces so the colour gradient looks smooth. Only applied up to the time range below — longer ranges draw one line per segment for performance.</string>

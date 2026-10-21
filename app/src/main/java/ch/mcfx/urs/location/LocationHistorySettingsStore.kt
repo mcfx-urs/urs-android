@@ -81,6 +81,14 @@ private const val DEFAULT_MAX_GRADIENT_CHUNKS_PER_SEGMENT = 30
 private const val KEY_MIN_GRADIENT_CHUNK_METERS = "min_gradient_chunk_meters"
 private const val DEFAULT_MIN_GRADIENT_CHUNK_METERS = 50L
 
+private const val KEY_LINE_WIDTH_MODE = "line_width_mode"
+private const val KEY_LINE_WIDTH_FIXED_DP = "line_width_fixed_dp"
+private const val KEY_LINE_WIDTH_THICK_DP = "line_width_thick_dp"
+private const val KEY_LINE_WIDTH_THIN_DP = "line_width_thin_dp"
+const val DEFAULT_LINE_WIDTH_FIXED_DP = 3f
+const val DEFAULT_LINE_WIDTH_THICK_DP = 4f
+const val DEFAULT_LINE_WIDTH_THIN_DP = 1.5f
+
 // Default breadcrumbs track gradient, oldest -> newest: cyan -> blue -> magenta.
 // Deliberately a hue family that OSM Carto's own road/label/landuse colours
 // barely use, so the track stays readable where it runs along a coloured road.
@@ -90,6 +98,9 @@ const val DEFAULT_TRACK_COLOR_NEW = 0xFFD500F9.toInt()
 
 /** Alternative to blending between hues (GitHub issue #66): vary one colour's brightness along the track instead. */
 enum class GradientMode { HUE, INTENSITY }
+
+/** FIXED draws every track at one stored width; VARIABLE thins the line as the visible route gets longer. */
+enum class LineWidthMode { FIXED, VARIABLE }
 
 /**
  * Two-scalar settings store for Breadcrumbs' periodic capture (enabled +
@@ -165,6 +176,34 @@ class LocationHistorySettingsStore(context: Context) {
 
     fun setGradientMode(mode: GradientMode) {
         prefs.edit().putString(KEY_GRADIENT_MODE, mode.name).apply()
+    }
+
+    fun lineWidthMode(): LineWidthMode =
+        if (prefs.getString(KEY_LINE_WIDTH_MODE, null) == LineWidthMode.VARIABLE.name) LineWidthMode.VARIABLE else LineWidthMode.FIXED
+
+    fun setLineWidthMode(mode: LineWidthMode) {
+        prefs.edit().putString(KEY_LINE_WIDTH_MODE, mode.name).apply()
+    }
+
+    /** Track width in dp for [LineWidthMode.FIXED]. */
+    fun lineWidthFixedDp(): Float = prefs.getFloat(KEY_LINE_WIDTH_FIXED_DP, DEFAULT_LINE_WIDTH_FIXED_DP)
+
+    fun setLineWidthFixedDp(dp: Float) {
+        prefs.edit().putFloat(KEY_LINE_WIDTH_FIXED_DP, dp).apply()
+    }
+
+    /** Track width in dp for a short route in [LineWidthMode.VARIABLE]. */
+    fun lineWidthThickDp(): Float = prefs.getFloat(KEY_LINE_WIDTH_THICK_DP, DEFAULT_LINE_WIDTH_THICK_DP)
+
+    fun setLineWidthThickDp(dp: Float) {
+        prefs.edit().putFloat(KEY_LINE_WIDTH_THICK_DP, dp).apply()
+    }
+
+    /** Track width in dp for a very long route in [LineWidthMode.VARIABLE]. */
+    fun lineWidthThinDp(): Float = prefs.getFloat(KEY_LINE_WIDTH_THIN_DP, DEFAULT_LINE_WIDTH_THIN_DP)
+
+    fun setLineWidthThinDp(dp: Float) {
+        prefs.edit().putFloat(KEY_LINE_WIDTH_THIN_DP, dp).apply()
     }
 
     /** Desaturate the base map tiles so any track colour stands out — toggled on the Breadcrumbs screen itself. */
