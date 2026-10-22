@@ -6,6 +6,7 @@ import android.net.NetworkCapabilities
 import android.os.SystemClock
 import android.util.Log
 import ch.mcfx.urs.data.AssetRepository
+import ch.mcfx.urs.data.BodyMeasurementRepository
 import ch.mcfx.urs.data.CatalogRepository
 import ch.mcfx.urs.data.ChoreRepository
 import ch.mcfx.urs.data.FuelRepository
@@ -71,6 +72,7 @@ class PullCoordinator(
     private val kanbanRepository: KanbanRepository,
     private val tagRepository: TagRepository,
     private val assetRepository: AssetRepository,
+    private val bodyMeasurementRepository: BodyMeasurementRepository,
     private val syncStatusStore: SyncStatusStore,
 ) {
     // Guards against two pullAll() calls (e.g. a connectivity event and a
@@ -146,6 +148,7 @@ class PullCoordinator(
             pull("Kanban") { kanbanRepository.refreshFromBackend() }
             pull("Tag") { tagRepository.refreshFromBackend() }
             pull("Asset") { assetRepository.refreshFromBackend() }
+            pull("BodyMeasurement") { bodyMeasurementRepository.refreshFromBackend() }
 
             syncStatusStore.recordPullFinished(hadErrors = anyFailed, results = results, trigger = trigger, network = network)
             finished = true

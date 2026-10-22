@@ -3,6 +3,10 @@ package ch.mcfx.urs.data.sync
 import ch.mcfx.urs.data.local.AssetCommentDao
 import ch.mcfx.urs.data.local.AssetComponentDao
 import ch.mcfx.urs.data.local.AssetDao
+import ch.mcfx.urs.data.local.BodyMeasurementDao
+import ch.mcfx.urs.data.local.OutboxBodyMeasurementDeletePayload
+import ch.mcfx.urs.data.local.OutboxBodyMeasurementPayload
+import ch.mcfx.urs.data.local.OutboxBodyMeasurementUpdatePayload
 import ch.mcfx.urs.data.local.BakePlanDao
 import ch.mcfx.urs.data.local.BakePlanStepDao
 import ch.mcfx.urs.data.local.FillDao
@@ -98,6 +102,7 @@ import ch.mcfx.urs.data.local.localKanbanColumnId
 import ch.mcfx.urs.data.local.localListId
 import ch.mcfx.urs.data.local.publicId
 import ch.mcfx.urs.data.remote.BakePlanCreatePayload
+import ch.mcfx.urs.data.remote.BodyMeasurementDto
 import ch.mcfx.urs.data.remote.BeerLogPayload
 import ch.mcfx.urs.data.remote.BakePlanStepCreatePayload
 import ch.mcfx.urs.data.remote.BakePlanStepPatchPayload
@@ -183,6 +188,7 @@ class SyncManager(
     private val assetDao: AssetDao,
     private val assetComponentDao: AssetComponentDao,
     private val assetCommentDao: AssetCommentDao,
+    private val bodyMeasurementDao: BodyMeasurementDao,
     private val outboxDao: OutboxDao,
     private val reachabilityChecker: ReachabilityChecker,
     private val syncStatusStore: SyncStatusStore,
@@ -325,6 +331,9 @@ class SyncManager(
                 OutboxMutationEntity.TYPE_CREATE_ASSET_COMMENT -> replayCreateAssetComment(mutation)
                 OutboxMutationEntity.TYPE_UPDATE_ASSET_COMMENT -> replayUpdateAssetComment(mutation)
                 OutboxMutationEntity.TYPE_DELETE_ASSET_COMMENT -> replayDeleteAssetComment(mutation)
+                OutboxMutationEntity.TYPE_CREATE_BODY_MEASUREMENT -> replayCreateBodyMeasurement(mutation)
+                OutboxMutationEntity.TYPE_UPDATE_BODY_MEASUREMENT -> replayUpdateBodyMeasurement(mutation)
+                OutboxMutationEntity.TYPE_DELETE_BODY_MEASUREMENT -> replayDeleteBodyMeasurement(mutation)
                 else -> {
                     // Forward-compat placeholder — nothing else is queued today.
                     outboxDao.markFailed(mutation.id, "unknown outbox mutation type: ${mutation.type}")
@@ -1450,6 +1459,63 @@ class SyncManager(
         try {
             api.updateAsset(serverId, AssetUpdatePayload(name = payload.name, category = payload.category, location = payload.location, status = payload.status, tags = payload.tags))
             assetDao.clearPending(asset.id)
+        } catch (e: HttpException) {
+            if (e.code() != 404) throw e
+        }
+        outboxDao.delete(mutation.id)
+        return true
+    }
+
+    private suspend fun replayCreateBodyMeasurement(mutation: OutboxMutationEntity): Boolean {
+        val local = bodyMeasurementDao.getByOutboxId(mutation.id) ?: run {
+            outboxDao.delete(mutation.id)
+            return true
+        }
+        val payload = json.decodeFromString(OutboxBodyMeasurementPayload.serializer(), mutation.payloadJson)
+        val response = api.createBodyMeasurement(
+            BodyMeasurementDto(
+                measuredAt = payload.measuredAt, weightKg = payload.weightKg, fatPercent = payload.fatPercent,
+                musclePercent = payload.musclePercent, waterPercent = payload.waterPercent, boneKg = payload.boneKg,
+                bmi = payload.bmi, pulseBpm = payload.pulseBpm,
+            ),
+        )
+        bodyMeasurementDao.markSynced(local.id, response.id)
+        outboxDao.delete(mutation.id)
+        return true
+    }
+
+    // Identifies its target by localMeasurementId, resolved to a serverId here at replay time — same shape as replayUpdateAsset.
+    private suspend fun replayUpdateBodyMeasurement(mutation: OutboxMutationEntity): Boolean {
+        val payload = json.decodeFromString(OutboxBodyMeasurementUpdatePayload.serializer(), mutation.payloadJson)
+        val local = bodyMeasurementDao.getById(payload.localMeasurementId) ?: run {
+            outboxDao.delete(mutation.id)
+            return true
+        }
+        val serverId = local.serverId ?: run {
+            outboxDao.markFailed(mutation.id, "body measurement not yet synced")
+            return false
+        }
+        try {
+            api.updateBodyMeasurement(
+                serverId,
+                BodyMeasurementDto(
+                    measuredAt = payload.measuredAt, weightKg = payload.weightKg, fatPercent = payload.fatPercent,
+                    musclePercent = payload.musclePercent, waterPercent = payload.waterPercent, boneKg = payload.boneKg,
+                    bmi = payload.bmi, pulseBpm = payload.pulseBpm,
+                ),
+            )
+            bodyMeasurementDao.clearPending(local.id)
+        } catch (e: HttpException) {
+            if (e.code() != 404) throw e
+        }
+        outboxDao.delete(mutation.id)
+        return true
+    }
+
+    private suspend fun replayDeleteBodyMeasurement(mutation: OutboxMutationEntity): Boolean {
+        val payload = json.decodeFromString(OutboxBodyMeasurementDeletePayload.serializer(), mutation.payloadJson)
+        try {
+            api.deleteBodyMeasurement(payload.serverId)
         } catch (e: HttpException) {
             if (e.code() != 404) throw e
         }

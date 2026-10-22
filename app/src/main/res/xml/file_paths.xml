@@ -6,4 +6,6 @@
     <cache-path name="location-log" path="location-log/" />
     <!-- Voice note recordings (GitHub issue #59) — shared read-only, never written to via this path. -->
     <files-path name="audio-notes" path="audio-notes/" />
+    <!-- Scale display photos for body measurements (mcfx-urs/urs-android#128): written by the camera app, deleted after reading. -->
+    <cache-path name="body-photos" path="body-photos/" />
 </paths>

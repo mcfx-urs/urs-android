@@ -14,6 +14,7 @@ import ch.mcfx.urs.auth.BiometricGate
 import ch.mcfx.urs.chores.ChoreOrderStore
 import ch.mcfx.urs.kanban.KanbanViewModeStore
 import ch.mcfx.urs.data.AssetRepository
+import ch.mcfx.urs.data.BodyMeasurementRepository
 import ch.mcfx.urs.chores.ChoreOverdueWorker
 import ch.mcfx.urs.chores.ChoreReminderSettingsStore
 import ch.mcfx.urs.data.AudioNoteRepository
@@ -351,6 +352,7 @@ class AppContainer(context: Context) {
         assetDao = database.assetDao(),
         assetComponentDao = database.assetComponentDao(),
         assetCommentDao = database.assetCommentDao(),
+        bodyMeasurementDao = database.bodyMeasurementDao(),
         outboxDao = database.outboxDao(),
         reachabilityChecker = reachabilityChecker,
         syncStatusStore = syncStatusStore,
@@ -525,6 +527,15 @@ class AppContainer(context: Context) {
         json = json,
         cursorStore = pullCursorStore,
     )
+    val bodyMeasurementRepository = BodyMeasurementRepository(
+        api = ursApi,
+        dao = database.bodyMeasurementDao(),
+        outboxDao = database.outboxDao(),
+        syncManager = syncManager,
+        applicationScope = applicationScope,
+        json = json,
+        cursorStore = pullCursorStore,
+    )
 
     // Everything from here down needs one repository or another — that's
     // why it's built last, not with the other sync/network setup above (see
@@ -546,6 +557,7 @@ class AppContainer(context: Context) {
         kanbanRepository = kanbanRepository,
         tagRepository = tagRepository,
         assetRepository = assetRepository,
+        bodyMeasurementRepository = bodyMeasurementRepository,
         syncStatusStore = syncStatusStore,
     )
 

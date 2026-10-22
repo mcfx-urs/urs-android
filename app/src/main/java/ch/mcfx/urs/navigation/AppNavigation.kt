@@ -39,6 +39,9 @@ import ch.mcfx.urs.R
 import ch.mcfx.urs.UrsApplication
 import ch.mcfx.urs.assets.AssetAddScreen
 import ch.mcfx.urs.assets.AssetsRoutes
+import ch.mcfx.urs.body.BodyEditScreen
+import ch.mcfx.urs.body.BodyRoutes
+import ch.mcfx.urs.body.BodyScreen
 import ch.mcfx.urs.assets.AssetsScreen
 import ch.mcfx.urs.auth.BiometricUnlockScreen
 import ch.mcfx.urs.auth.LoginScreen
@@ -519,6 +522,22 @@ fun AppNavigation(onNavControllerReady: (NavHostController) -> Unit = {}) {
                         val assetId = backStackEntry.arguments?.getLong("assetId") ?: return@composable
                         AssetAddScreen(assetId = assetId, onDone = { navController.popBackStack() })
                     }
+                    composable(Destination.BODY.route) {
+                        BodyScreen(
+                            onAdd = { navController.navigate(BodyRoutes.ADD) },
+                            onEdit = { measurementId -> navController.navigate(BodyRoutes.edit(measurementId)) },
+                        )
+                    }
+                    composable(BodyRoutes.ADD) {
+                        BodyEditScreen(onDone = { navController.popBackStack() })
+                    }
+                    composable(
+                        route = BodyRoutes.EDIT,
+                        arguments = listOf(navArgument("measurementId") { type = NavType.LongType }),
+                    ) { backStackEntry ->
+                        val measurementId = backStackEntry.arguments?.getLong("measurementId") ?: return@composable
+                        BodyEditScreen(measurementId = measurementId, onDone = { navController.popBackStack() })
+                    }
                     composable(Destination.BEER.route) { BeerScreen() }
                     composable(Destination.WORK_TIME.route) {
                         WorkTimeScreen(
@@ -702,6 +721,10 @@ private val ASSETS_ROUTE_LABELS = mapOf(
     AssetsRoutes.ADD to R.string.assets_add_title,
 )
 
+private val BODY_ROUTE_LABELS = mapOf(
+    BodyRoutes.ADD to R.string.body_add_title,
+)
+
 // Home, Fuel, Inventory and Shopping List currently get the accent-colored
 // top-bar/drawer-icon treatment; every Fuel/Inventory/Shopping List subpage
 // route is prefixed accordingly, so a prefix check covers those too without
@@ -727,4 +750,5 @@ private fun currentScreenLabel(route: String): Int =
         ?: KANBAN_ROUTE_LABELS[route]
         ?: JOURNAL_ROUTE_LABELS[route]
         ?: ASSETS_ROUTE_LABELS[route]
+        ?: BODY_ROUTE_LABELS[route]
         ?: R.string.app_name

@@ -147,6 +147,7 @@ private val TILE_IMAGE: Map<String, Int> = mapOf(
     Destination.CHORES.name to R.drawable.tile_placeholder,
     Destination.JOURNAL.name to R.drawable.tile_journal,
     Destination.ASSETS.name to R.drawable.tile_assets,
+    Destination.BODY.name to R.drawable.tile_placeholder,
     Destination.BREADCRUMBS.name to R.drawable.tile_breadcrumbs,
     Destination.KANBAN.name to R.drawable.tile_kanban,
 )

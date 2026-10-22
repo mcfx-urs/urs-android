@@ -553,6 +553,19 @@ interface UrsApi {
     @DELETE("api/v1/asset/{id}")
     suspend fun deleteAsset(@Path("id") id: String)
 
+    @POST("api/v1/body-measurement")
+    suspend fun createBodyMeasurement(@Body payload: BodyMeasurementDto): BodyMeasurementDto
+
+    /** Delta form of the list: measurements changed after the cursor (`"0"` = full). */
+    @GET("api/v1/body-measurement")
+    suspend fun getBodyMeasurementsDelta(@Query("since") since: String): ch.mcfx.urs.data.sync.DeltaDto<BodyMeasurementDto>
+
+    @PUT("api/v1/body-measurement/{id}")
+    suspend fun updateBodyMeasurement(@Path("id") id: String, @Body payload: BodyMeasurementDto)
+
+    @DELETE("api/v1/body-measurement/{id}")
+    suspend fun deleteBodyMeasurement(@Path("id") id: String)
+
     @POST("api/v1/asset-component")
     suspend fun createAssetComponent(@Body payload: AssetComponentCreatePayload): AssetComponentDto
 

@@ -40,6 +40,7 @@ import androidx.room.TypeConverters
         AssetEntity::class,
         AssetComponentEntity::class,
         AssetCommentEntity::class,
+        BodyMeasurementEntity::class,
     ],
     // Bumped for the isFullTank column on FillEntity, the Breadcrumbs
     // feature's LocationHistoryEntity (local capture + sync fields), and
@@ -135,7 +136,8 @@ import androidx.room.TypeConverters
     //      every bump above.
     // v41: template, size and barcode-list columns on CatalogProductEntity —
     //      same destructive-fallback handling as every bump above.
-    version = 41,
+    // v42: body_measurement table — same destructive-fallback handling as every bump above.
+    version = 42,
     exportSchema = false,
 )
 @TypeConverters(Converters::class)
@@ -172,4 +174,5 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun assetDao(): AssetDao
     abstract fun assetComponentDao(): AssetComponentDao
     abstract fun assetCommentDao(): AssetCommentDao
+    abstract fun bodyMeasurementDao(): BodyMeasurementDao
 }

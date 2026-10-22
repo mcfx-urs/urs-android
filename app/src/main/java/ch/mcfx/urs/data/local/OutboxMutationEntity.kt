@@ -55,7 +55,10 @@ enum class OutboxStatus { PENDING, SYNCING, FAILED }
  * [TYPE_UPDATE_ASSET_COMPONENT]/[TYPE_DELETE_ASSET_COMPONENT],
  * [OutboxAssetCommentPayload]/[OutboxAssetCommentUpdatePayload]/
  * [OutboxAssetCommentDeletePayload] for [TYPE_CREATE_ASSET_COMMENT]/
- * [TYPE_UPDATE_ASSET_COMMENT]/[TYPE_DELETE_ASSET_COMMENT].
+ * [TYPE_UPDATE_ASSET_COMMENT]/[TYPE_DELETE_ASSET_COMMENT],
+ * [OutboxBodyMeasurementPayload]/[OutboxBodyMeasurementUpdatePayload]/
+ * [OutboxBodyMeasurementDeletePayload] for [TYPE_CREATE_BODY_MEASUREMENT]/
+ * [TYPE_UPDATE_BODY_MEASUREMENT]/[TYPE_DELETE_BODY_MEASUREMENT].
  * [createdAt] drives strict FIFO replay order (see `SyncManager`), not
  * wall-clock display.
  */
@@ -131,5 +134,8 @@ data class OutboxMutationEntity(
         const val TYPE_CREATE_ASSET_COMMENT = "CREATE_ASSET_COMMENT"
         const val TYPE_UPDATE_ASSET_COMMENT = "UPDATE_ASSET_COMMENT"
         const val TYPE_DELETE_ASSET_COMMENT = "DELETE_ASSET_COMMENT"
+        const val TYPE_CREATE_BODY_MEASUREMENT = "CREATE_BODY_MEASUREMENT"
+        const val TYPE_UPDATE_BODY_MEASUREMENT = "UPDATE_BODY_MEASUREMENT"
+        const val TYPE_DELETE_BODY_MEASUREMENT = "DELETE_BODY_MEASUREMENT"
     }
 }

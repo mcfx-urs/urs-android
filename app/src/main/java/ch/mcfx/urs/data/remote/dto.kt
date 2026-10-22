@@ -1180,3 +1180,19 @@ data class AssetCommentUpdatePayload(
     @SerialName("asset_comment_text") val text: String,
     @SerialName("asset_comment_date") val date: String,
 )
+
+// --- Body measurements (mcfx-urs/urs-android#128) ---
+
+// Same shape for responses and for create/update requests; null values are omitted when encoding.
+@Serializable
+data class BodyMeasurementDto(
+    @SerialName("body_measurement_id") val id: String = "",
+    @SerialName("body_measurement_measured_at") val measuredAt: String,
+    @SerialName("body_measurement_weight_kg") val weightKg: Double? = null,
+    @SerialName("body_measurement_fat_percent") val fatPercent: Double? = null,
+    @SerialName("body_measurement_muscle_percent") val musclePercent: Double? = null,
+    @SerialName("body_measurement_water_percent") val waterPercent: Double? = null,
+    @SerialName("body_measurement_bone_kg") val boneKg: Double? = null,
+    @SerialName("body_measurement_bmi") val bmi: Double? = null,
+    @SerialName("body_measurement_pulse_bpm") val pulseBpm: Int? = null,
+)
