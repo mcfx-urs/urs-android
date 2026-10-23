@@ -210,7 +210,7 @@ fun BreadcrumbsScreen(viewModel: BreadcrumbsViewModel = viewModel(factory = Brea
         // not a secondary "open controls" affordance).
         Box(
             modifier = Modifier
-                .align(Alignment.TopEnd)
+                .align(Alignment.BottomEnd)
                 .padding(Spacing.l)
                 .shadow(
                     elevation = 6.dp,
