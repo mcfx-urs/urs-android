@@ -34,6 +34,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import ch.mcfx.urs.R
 import ch.mcfx.urs.data.computeTotals
 import ch.mcfx.urs.data.dailyHoursWorked
+import ch.mcfx.urs.ui.components.UrsBottomSheet
 import ch.mcfx.urs.ui.components.UrsButton
 import ch.mcfx.urs.ui.components.UrsCheckbox
 import ch.mcfx.urs.ui.components.UrsDateField
@@ -60,6 +61,7 @@ fun WorkTimeAddScreen(
     val formState by viewModel.formState.collectAsStateWithLifecycle()
     val showForm by viewModel.showForm.collectAsStateWithLifecycle()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val pendingDeleteEntryId by viewModel.pendingDeleteEntryId.collectAsStateWithLifecycle()
     val userDefaultTargetHours = (uiState as? WorkTimeUiState.Data)?.userDefaultTargetHours
 
     LaunchedEffect(Unit) { if (entryId != null) viewModel.openFormForEdit(entryId) else viewModel.openForm() }
@@ -78,6 +80,12 @@ fun WorkTimeAddScreen(
             EntryForm(form = formState, userDefaultTargetHours = userDefaultTargetHours, viewModel = viewModel)
         } else {
             UrsProgressIndicator(Modifier.align(Alignment.Center))
+        }
+    }
+
+    if (pendingDeleteEntryId != null) {
+        UrsBottomSheet(onDismissRequest = viewModel::cancelDelete) {
+            DeleteConfirmSheet(onConfirm = viewModel::confirmDelete, onCancel = viewModel::cancelDelete)
         }
     }
 }
@@ -297,5 +305,14 @@ private fun EntryForm(form: WorkTimeFormState, userDefaultTargetHours: String?, 
             enabled = form.isValid && !form.submitting,
             modifier = Modifier.fillMaxWidth(),
         )
+
+        if (isEditing) {
+            UrsOutlinedButton(
+                text = stringResource(R.string.worktime_delete),
+                onClick = viewModel::requestDelete,
+                enabled = !form.submitting,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
     }
 }

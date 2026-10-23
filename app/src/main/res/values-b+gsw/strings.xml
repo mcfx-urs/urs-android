@@ -540,7 +540,6 @@
     <string name="worktime_override_bvg_label">BVG deduction (CHF)</string>
     <string name="worktime_override_bvg_carried">Carried from %1$s %2$s: %3$s</string>
     <string name="worktime_override_clear">Clear</string>
-    <string name="worktime_edit">Edit</string>
     <string name="worktime_delete">Delete</string>
     <string name="worktime_delete_confirm_title">Delete this entry?</string>
     <string name="worktime_delete_confirm_body">This can\'t be undone.</string>

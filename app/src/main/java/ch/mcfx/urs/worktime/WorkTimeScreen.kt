@@ -2,7 +2,6 @@ package ch.mcfx.urs.worktime
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,9 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -28,7 +24,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -55,7 +50,6 @@ import ch.mcfx.urs.ui.components.UrsButton
 import ch.mcfx.urs.ui.components.UrsCard
 import ch.mcfx.urs.ui.components.UrsDropdownField
 import ch.mcfx.urs.ui.components.UrsFab
-import ch.mcfx.urs.ui.components.UrsIcon
 import ch.mcfx.urs.ui.components.UrsOutlinedButton
 import ch.mcfx.urs.ui.components.UrsPill
 import ch.mcfx.urs.ui.components.UrsProgressIndicator
@@ -88,8 +82,6 @@ fun WorkTimeScreen(
     viewModel: WorkTimeViewModel = viewModel(factory = WorkTimeViewModel.Factory),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val actionSheetEntry by viewModel.actionSheetEntry.collectAsStateWithLifecycle()
-    val pendingDeleteEntry by viewModel.pendingDeleteEntry.collectAsStateWithLifecycle()
     val selectedYear by viewModel.selectedYear.collectAsStateWithLifecycle()
     val selectedMonth by viewModel.selectedMonth.collectAsStateWithLifecycle()
     val overrideSheetOpen by viewModel.showOverrideSheet.collectAsStateWithLifecycle()
@@ -113,7 +105,7 @@ fun WorkTimeScreen(
                 selectedMonth = selectedMonth,
                 onSelectMonth = viewModel::selectMonth,
                 onEditOverride = viewModel::openOverrideSheet,
-                onLongPress = viewModel::openActionSheet,
+                onEditEntry = onEditEntry,
                 onShowWageBreakdown = { breakdown, hourlyWage, actualHours ->
                     wageBreakdownRequest = WageBreakdownRequest(breakdown, hourlyWage, actualHours)
                 },
@@ -127,27 +119,6 @@ fun WorkTimeScreen(
             ) {
                 UrsText(text = "+", style = FabIconStyle, color = UrsTheme.colors.onAccent)
             }
-        }
-    }
-
-    // Long-press → Edit/Delete: reuses the same UrsBottomSheet mechanic as
-    // the delete-confirmation and override sheets below it, just with
-    // different content.
-    actionSheetEntry?.let { entry ->
-        UrsBottomSheet(onDismissRequest = viewModel::closeActionSheet) {
-            EntryActionSheet(
-                onEdit = {
-                    viewModel.closeActionSheet()
-                    onEditEntry(entry.entry.id)
-                },
-                onDelete = viewModel::requestDelete,
-            )
-        }
-    }
-
-    if (pendingDeleteEntry != null) {
-        UrsBottomSheet(onDismissRequest = viewModel::cancelDelete) {
-            DeleteConfirmSheet(onConfirm = viewModel::confirmDelete, onCancel = viewModel::cancelDelete)
         }
     }
 
@@ -190,7 +161,7 @@ private fun MonthContent(
     selectedMonth: Int,
     onSelectMonth: (year: Int, month: Int) -> Unit,
     onEditOverride: () -> Unit,
-    onLongPress: (WorkTimeEntryWithBreaks) -> Unit,
+    onEditEntry: (Long) -> Unit,
     onShowWageBreakdown: (breakdown: WageBreakdown, hourlyWage: String, actualHours: Float) -> Unit,
 ) {
     val monthPrefix = "%04d-%02d".format(selectedYear, selectedMonth)
@@ -275,7 +246,7 @@ private fun MonthContent(
             }
         } else {
             items(monthEntries, key = { it.entry.id }) { entryWithBreaks ->
-                EntryCard(entryWithBreaks, state.userDefaultTargetHours, onLongPress = { onLongPress(entryWithBreaks) })
+                EntryCard(entryWithBreaks, state.userDefaultTargetHours, onClick = { onEditEntry(entryWithBreaks.entry.id) })
             }
         }
     }
@@ -476,16 +447,15 @@ private fun MonthOverrideSheet(
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun EntryCard(entryWithBreaks: WorkTimeEntryWithBreaks, userDefaultTargetHours: String, onLongPress: () -> Unit) {
+private fun EntryCard(entryWithBreaks: WorkTimeEntryWithBreaks, userDefaultTargetHours: String, onClick: () -> Unit) {
     val totals = entryWithBreaks.computeTotals(userDefaultTargetHours)
 
     UrsCard(
         radius = Radius.row,
         modifier = Modifier
             .fillMaxWidth()
-            .combinedClickable(onClick = {}, onLongClick = onLongPress),
+            .clickable(onClick = onClick),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -559,19 +529,6 @@ private fun SyncStatusPill(status: SyncStatus) {
             contentColor = FormErrorColor,
         )
         SyncStatus.SYNCED -> Unit
-    }
-}
-
-@Composable
-private fun EntryActionSheet(onEdit: () -> Unit, onDelete: () -> Unit) {
-    Column(modifier = Modifier.padding(horizontal = Spacing.l).padding(bottom = Spacing.l)) {
-        ActionSheetRow(label = stringResource(R.string.worktime_edit), icon = Icons.Filled.Edit, onClick = onEdit)
-        ActionSheetRow(
-            label = stringResource(R.string.worktime_delete),
-            icon = Icons.Filled.Delete,
-            onClick = onDelete,
-            tint = FormErrorColor,
-        )
     }
 }
 
@@ -656,23 +613,9 @@ private fun WageBreakdownTotalRow(label: String, amount: Float) {
     }
 }
 
+// Not private: shown by WorkTimeAddScreen when deleting from the edit form.
 @Composable
-private fun ActionSheetRow(label: String, icon: ImageVector, onClick: () -> Unit, tint: Color = UrsTheme.colors.onSurface) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(vertical = Spacing.m),
-        horizontalArrangement = Arrangement.spacedBy(Spacing.m),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        UrsIcon(imageVector = icon, contentDescription = null, tint = tint)
-        UrsText(label, style = UrsTheme.typography.cardTitle, color = tint)
-    }
-}
-
-@Composable
-private fun DeleteConfirmSheet(onConfirm: () -> Unit, onCancel: () -> Unit) {
+fun DeleteConfirmSheet(onConfirm: () -> Unit, onCancel: () -> Unit) {
     Column(
         modifier = Modifier.padding(horizontal = Spacing.l).padding(bottom = Spacing.l),
         verticalArrangement = Arrangement.spacedBy(Spacing.m),

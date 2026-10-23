@@ -90,11 +90,8 @@ class WorkTimeViewModel(
     private val _overrideSaveFailed = MutableStateFlow(false)
     val overrideSaveFailed: StateFlow<Boolean> = _overrideSaveFailed.asStateFlow()
 
-    private val _actionSheetEntry = MutableStateFlow<WorkTimeEntryWithBreaks?>(null)
-    val actionSheetEntry: StateFlow<WorkTimeEntryWithBreaks?> = _actionSheetEntry.asStateFlow()
-
-    private val _pendingDeleteEntry = MutableStateFlow<WorkTimeEntryWithBreaks?>(null)
-    val pendingDeleteEntry: StateFlow<WorkTimeEntryWithBreaks?> = _pendingDeleteEntry.asStateFlow()
+    private val _pendingDeleteEntryId = MutableStateFlow<Long?>(null)
+    val pendingDeleteEntryId: StateFlow<Long?> = _pendingDeleteEntryId.asStateFlow()
 
     private val today = LocalDate.now()
     private val _selectedYear = MutableStateFlow(today.year)
@@ -229,31 +226,25 @@ class WorkTimeViewModel(
         _showForm.value = false
     }
 
-    fun openActionSheet(entry: WorkTimeEntryWithBreaks) {
-        _actionSheetEntry.value = entry
-    }
-
-    fun closeActionSheet() {
-        _actionSheetEntry.value = null
-    }
-
+    /** Asks for delete confirmation of the entry currently open in the edit form. */
     fun requestDelete() {
-        val entry = _actionSheetEntry.value ?: return
-        _actionSheetEntry.value = null
-        _pendingDeleteEntry.value = entry
+        _pendingDeleteEntryId.value = _formState.value.editingEntryId ?: return
     }
 
     fun cancelDelete() {
-        _pendingDeleteEntry.value = null
+        _pendingDeleteEntryId.value = null
     }
 
     fun confirmDelete() {
-        val entry = _pendingDeleteEntry.value ?: return
-        _pendingDeleteEntry.value = null
+        val id = _pendingDeleteEntryId.value ?: return
+        _pendingDeleteEntryId.value = null
         // Local delete inside repository.deleteEntry is immediate and
         // effectively can't fail — no submitting/failure UI state needed
         // here, unlike the form's submit().
-        viewModelScope.launch { repository.deleteEntry(entry.entry.id) }
+        viewModelScope.launch {
+            repository.deleteEntry(id)
+            _showForm.value = false
+        }
     }
 
     fun setDate(value: String) = _formState.update { it.copy(date = value) }

@@ -13,6 +13,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Changed
 
 - Work time: the entry list shows the weekday name after the date (#129)
+- Work time: tapping an entry opens it directly, the Delete button moved below Save in the edit screen and the long-press Edit/Delete sheet is gone (#130)
 
 ## [1.12.0] - 2026-10-18
 
