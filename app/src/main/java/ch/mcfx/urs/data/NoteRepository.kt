@@ -237,6 +237,20 @@ class NoteRepository(
         }
     }
 
+    /**
+     * Stores a note the backend created on its own (a voice memo,
+     * mcfx-urs/urs-android#122) and arms its reminder alarm right away,
+     * without waiting for the next pull.
+     */
+    suspend fun adoptServerNote(dto: NoteDto) {
+        upsertDto(dto)
+        val note = noteDao.getSyncedByServerId(dto.id) ?: return
+        val triggerAt = note.reminderAtMillis ?: return
+        if (note.status == STATUS_ACTIVE && triggerAt > System.currentTimeMillis()) {
+            NoteAlarmScheduler.scheduleNoteAlarm(context, alarmIdFor(note.id), triggerAt, note.publicId, note.title)
+        }
+    }
+
     private suspend fun upsertDto(dto: NoteDto) {
         val localId = noteDao.upsertFromServer(dto.toEntity(currentUserId()))
         if (localId >= 0) {

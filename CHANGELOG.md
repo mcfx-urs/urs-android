@@ -7,6 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- Watch relay: a reminder memo (`x-audio-kind: reminder`) is uploaded to the backend after it is stored as a voice note; the answer to the watch carries the reminder time and text or the failure reason, the created note gets its alarm at once, and an unreachable backend queues the upload for the sync (#122)
 - Reminders: a title, a date and a time with quick picks; overdue reminders on top, finished ones collapsed; an exact alarm per open reminder (re-armed after a reboot and after every pull) alerts with Done, +10 min and Later… (5, 10, 15, 30 or 60 minutes); the Reminders screen asks for the notification permission and shows a hint while notifications or exact alarms are not allowed (#126)
 - Body: measurement history for weight, body fat, muscle, water, bone mass, BMI and pulse, filled from a photo of the scale display that is read on the device (#128)
 - Breadcrumbs: track line width setting with a fixed width or a variable width that gets thinner the longer the visible route is; the contrasting outline follows the line width (#127)

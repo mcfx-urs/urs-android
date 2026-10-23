@@ -16,6 +16,7 @@ import ch.mcfx.urs.kanban.KanbanViewModeStore
 import ch.mcfx.urs.data.AssetRepository
 import ch.mcfx.urs.data.BodyMeasurementRepository
 import ch.mcfx.urs.data.UserReminderRepository
+import ch.mcfx.urs.data.VoiceMemoRepository
 import ch.mcfx.urs.notifications.UserReminderAlertStore
 import ch.mcfx.urs.chores.ChoreOverdueWorker
 import ch.mcfx.urs.chores.ChoreReminderSettingsStore
@@ -291,7 +292,7 @@ class AppContainer(context: Context) {
     private val longRunningEndpointTimeout = Interceptor { chain ->
         val request = chain.request()
         val path = request.url.encodedPath
-        if (path.endsWith("/catalog-image/generate") || path.endsWith("/image/generate")) {
+        if (path.endsWith("/catalog-image/generate") || path.endsWith("/image/generate") || path.endsWith("/voice-memo")) {
             chain.withReadTimeout(230, TimeUnit.SECONDS).proceed(request)
         } else {
             chain.proceed(request)
@@ -489,6 +490,15 @@ class AppContainer(context: Context) {
         json = json,
         cursorStore = pullCursorStore,
     )
+    // Reminder memos relayed from the watch (mcfx-urs/urs-android#122).
+    val voiceMemoRepository = VoiceMemoRepository(
+        api = ursApi,
+        noteRepository = noteRepository,
+        outboxDao = database.outboxDao(),
+        syncManager = syncManager,
+        applicationScope = applicationScope,
+        json = json,
+    ).also { repository -> syncManager.voiceMemoUploader = repository::uploadQueued }
     // Device-local voice notes relayed from the watch (GitHub issue #41).
     val audioNoteRepository = AudioNoteRepository(appContext, database.audioNoteDao())
 

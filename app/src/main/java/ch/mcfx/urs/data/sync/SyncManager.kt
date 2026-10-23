@@ -5,6 +5,7 @@ import ch.mcfx.urs.data.local.AssetComponentDao
 import ch.mcfx.urs.data.local.AssetDao
 import ch.mcfx.urs.data.local.BodyMeasurementDao
 import ch.mcfx.urs.data.local.OutboxUserReminderDeletePayload
+import ch.mcfx.urs.data.local.OutboxVoiceMemoPayload
 import ch.mcfx.urs.data.local.OutboxUserReminderPayload
 import ch.mcfx.urs.data.local.OutboxUserReminderUpdatePayload
 import ch.mcfx.urs.data.local.UserReminderDao
@@ -343,6 +344,7 @@ class SyncManager(
                 OutboxMutationEntity.TYPE_CREATE_USER_REMINDER -> replayCreateUserReminder(mutation)
                 OutboxMutationEntity.TYPE_UPDATE_USER_REMINDER -> replayUpdateUserReminder(mutation)
                 OutboxMutationEntity.TYPE_DELETE_USER_REMINDER -> replayDeleteUserReminder(mutation)
+                OutboxMutationEntity.TYPE_UPLOAD_VOICE_MEMO -> replayUploadVoiceMemo(mutation)
                 else -> {
                     // Forward-compat placeholder — nothing else is queued today.
                     outboxDao.markFailed(mutation.id, "unknown outbox mutation type: ${mutation.type}")
@@ -1529,6 +1531,20 @@ class SyncManager(
         } catch (e: HttpException) {
             if (e.code() != 404) throw e
         }
+        outboxDao.delete(mutation.id)
+        return true
+    }
+
+    // Set by AppContainer once the voice memo repository exists: that repository needs this
+    // SyncManager to queue uploads, so the dependency cannot go the other way round.
+    var voiceMemoUploader: (suspend (OutboxVoiceMemoPayload) -> Unit)? = null
+
+    private suspend fun replayUploadVoiceMemo(mutation: OutboxMutationEntity): Boolean {
+        val uploader = voiceMemoUploader ?: run {
+            outboxDao.markFailed(mutation.id, "voice memo uploader not ready")
+            return false
+        }
+        uploader(json.decodeFromString(OutboxVoiceMemoPayload.serializer(), mutation.payloadJson))
         outboxDao.delete(mutation.id)
         return true
     }

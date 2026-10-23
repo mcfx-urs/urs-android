@@ -7,7 +7,9 @@ import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.PATCH
+import retrofit2.http.Multipart
 import retrofit2.http.POST
+import retrofit2.http.Part
 import retrofit2.http.PUT
 import retrofit2.http.Path
 import retrofit2.http.Query
@@ -568,6 +570,15 @@ interface UrsApi {
 
     @DELETE("api/v1/body-measurement/{id}")
     suspend fun deleteBodyMeasurement(@Path("id") id: String)
+
+    // mcfx-urs/urs-backend#22 — multipart: audio, recorded_at (RFC 3339), time_zone (IANA).
+    @Multipart
+    @POST("api/v1/voice-memo")
+    suspend fun postVoiceMemo(
+        @Part audio: okhttp3.MultipartBody.Part,
+        @Part("recorded_at") recordedAt: okhttp3.RequestBody,
+        @Part("time_zone") timeZone: okhttp3.RequestBody,
+    ): VoiceMemoResponseDto
 
     @POST("api/v1/reminder")
     suspend fun createUserReminder(@Body payload: UserReminderDto): UserReminderDto

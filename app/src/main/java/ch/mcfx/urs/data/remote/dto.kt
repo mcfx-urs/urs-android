@@ -1216,3 +1216,18 @@ data class UserReminderDto(
     @SerialName("reminder_remind_at") val remindAt: String,
     @SerialName("reminder_status") val status: String = "open",
 )
+
+// --- Voice memos (mcfx-urs/urs-android#122) ---
+
+@Serializable
+data class VoiceMemoResponseDto(
+    @SerialName("voice_memo_id") val id: String = "",
+    val note: NoteDto,
+    val text: String = "",
+    @SerialName("reminder_at") val reminderAt: String = "",
+    val transcript: String = "",
+)
+
+/** The 422 answer when no reminder could be extracted: `no_time`, `no_content` or `time_in_past`. */
+@Serializable
+data class VoiceMemoErrorDto(val error: String = "", val transcript: String = "")

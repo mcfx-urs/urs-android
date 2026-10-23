@@ -14,6 +14,7 @@ import ch.mcfx.urs.MainActivity
 import ch.mcfx.urs.R
 import ch.mcfx.urs.UrsApplication
 import ch.mcfx.urs.beer.BeerStats
+import ch.mcfx.urs.data.VoiceMemoResult
 import ch.mcfx.urs.notifications.NotificationChannels
 import fi.iki.elonen.NanoHTTPD
 import java.time.LocalDateTime
@@ -39,6 +40,10 @@ private const val CHUNK_COUNT_HEADER = "x-chunk-count"
 // file from this same value at recording start, so it survives the relay
 // as the note's real timestamp instead of upload time.
 private const val RECORDED_AT_HEADER = "x-recorded-at"
+// "reminder" marks a memo whose spoken time becomes a reminder
+// (mcfx-urs/urs-android#122); anything else is a plain voice note.
+private const val AUDIO_KIND_HEADER = "x-audio-kind"
+private const val AUDIO_KIND_REMINDER = "reminder"
 private const val VOLUME_PARAM = "volume"
 private const val TYPE_ID_PARAM = "typeId"
 // A chunk's base64 body is ~32 KB (the watch slices 24 KB raw per chunk) —
@@ -91,12 +96,20 @@ class WatchRelayService : Service() {
             // Convert the watch recorder's raw output to a standard Ogg-Opus
             // file, store it, and record the row. A conversion failure throws,
             // which the server turns into a non-2xx so the watch retries.
-            onAudioNote = { bytes, recordedAtMillis ->
+            // A reminder memo additionally goes to the backend, which makes a
+            // note with the spoken reminder time of it; the answer tells the
+            // watch which time to alert at.
+            onAudioNote = { bytes, recordedAtMillis, isReminder ->
                 val note = container.audioNoteRepository.saveFromWatch(bytes, recordedAtMillis)
                 android.util.Log.i(
                     "WatchRelay",
                     "audio note saved: ${note.filePath} (${bytes.size} watch bytes, ${note.durationMs} ms)",
                 )
+                if (isReminder) {
+                    container.voiceMemoRepository.submit(java.io.File(note.filePath), note.createdAtMillis)
+                } else {
+                    null
+                }
             },
         ).also { it.start(NanoHTTPD.SOCKET_READ_TIMEOUT, false) }
     }
@@ -148,6 +161,28 @@ class WatchRelayService : Service() {
     }
 }
 
+/**
+ * The answer to the final chunk of a reminder memo. [status] is `ok` (with
+ * [remindAt], [remindAtEpochSeconds] and [text]), `queued` (backend not
+ * reachable, the phone alerts once it is created) or `failed` (with [reason]).
+ */
+@Serializable
+private data class WatchReminderResponse(
+    val status: String,
+    val reason: String? = null,
+    val remindAt: String? = null,
+    val remindAtEpochSeconds: Long? = null,
+    val text: String? = null,
+)
+
+private fun VoiceMemoResult.toWatchResponse() = when (this) {
+    is VoiceMemoResult.Created -> WatchReminderResponse(
+        status = "ok", remindAt = remindAt, remindAtEpochSeconds = remindAtEpochSeconds, text = text,
+    )
+    is VoiceMemoResult.Failed -> WatchReminderResponse(status = "failed", reason = reason)
+    VoiceMemoResult.Queued -> WatchReminderResponse(status = "queued")
+}
+
 /** One chore type as the watch menu needs it — see [CHORE_TYPES_PATH]. */
 @Serializable
 private data class WatchChoreType(val typeId: String, val name: String)
@@ -167,7 +202,7 @@ private class RelayHttpServer(
     private val onBeerFill: suspend (volumeMl: Int) -> Unit,
     private val onChoreEvent: suspend (typeId: String) -> Unit,
     private val onListChoreTypes: suspend () -> List<WatchChoreType>,
-    private val onAudioNote: suspend (bytes: ByteArray, recordedAtMillis: Long?) -> Unit,
+    private val onAudioNote: suspend (bytes: ByteArray, recordedAtMillis: Long?, isReminder: Boolean) -> VoiceMemoResult?,
 ) : NanoHTTPD("127.0.0.1", RELAY_PORT) {
 
     private val postPaths = setOf(BEER_FILL_PATH, CHORE_EVENT_PATH, AUDIO_NOTE_CHUNK_PATH)
@@ -233,6 +268,7 @@ private class RelayHttpServer(
                 val payload = decodeAudioPayload(session, body)
                     ?: return newFixedLengthResponse(Response.Status.BAD_REQUEST, MIME_PLAINTEXT, "invalid base64")
                 val recordedAtMillis = session.headers[RECORDED_AT_HEADER]?.toLongOrNull()
+                val isReminder = session.headers[AUDIO_KIND_HEADER]?.lowercase() == AUDIO_KIND_REMINDER
 
                 val complete = putChunk(uploadId, chunkIndex, chunkCount, payload)
                 return if (complete == null) {
@@ -240,8 +276,16 @@ private class RelayHttpServer(
                 } else {
                     runBlocking {
                         try {
-                            onAudioNote(complete, recordedAtMillis)
-                            newFixedLengthResponse(Response.Status.OK, MIME_PLAINTEXT, "ok")
+                            val result = onAudioNote(complete, recordedAtMillis, isReminder)
+                            if (result == null) {
+                                newFixedLengthResponse(Response.Status.OK, MIME_PLAINTEXT, "ok")
+                            } else {
+                                newFixedLengthResponse(
+                                    Response.Status.OK,
+                                    "application/json",
+                                    json.encodeToString(result.toWatchResponse()),
+                                )
+                            }
                         } catch (e: Exception) {
                             android.util.Log.w("WatchRelay", "$AUDIO_NOTE_CHUNK_PATH failed", e)
                             newFixedLengthResponse(Response.Status.INTERNAL_ERROR, MIME_PLAINTEXT, "failed: ${e.message}")
