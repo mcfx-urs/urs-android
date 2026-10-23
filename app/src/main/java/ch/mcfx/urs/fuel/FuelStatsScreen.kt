@@ -30,6 +30,8 @@ import ch.mcfx.urs.ui.theme.UrsTheme
 import ch.mcfx.urs.ui.tokens.Radius
 import ch.mcfx.urs.ui.tokens.Spacing
 import androidx.compose.ui.graphics.Color
+import java.time.Month
+import java.time.format.TextStyle
 import java.util.Locale
 
 // No secondary/tertiary accent color exists in the design system yet — same
@@ -103,7 +105,11 @@ fun FuelStatsScreen(viewModel: FuelStatsViewModel = viewModel(factory = FuelStat
             item {
                 UrsText(stringResource(R.string.stats_monthly_title), style = UrsTheme.typography.screenTitle)
             }
-            items(uiState.monthly, key = { it.yearMonth }) { month -> MonthlyRow(month) }
+            // monthly is newest-first, so groupBy keeps the years newest-first too.
+            uiState.monthly.groupBy { it.yearMonth.take(4) }.forEach { (year, months) ->
+                item(key = "year-$year") { UrsText(year, style = UrsTheme.typography.cardTitle) }
+                items(months, key = { it.yearMonth }) { month -> MonthlyRow(month) }
+            }
         }
     }
 }
@@ -158,7 +164,7 @@ private fun MonthlyRow(month: MonthlyFuelStat) {
     UrsCard(radius = Radius.row, modifier = Modifier.fillMaxWidth()) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                UrsText(month.yearMonth, style = UrsTheme.typography.cardTitle)
+                UrsText(monthName(month.yearMonth), style = UrsTheme.typography.cardTitle)
                 UrsText(String.format(Locale.US, "%.2f", month.totalCost), style = UrsTheme.typography.cardTitle)
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -175,6 +181,12 @@ private fun MonthlyRow(month: MonthlyFuelStat) {
             }
         }
     }
+}
+
+/** `2026-10` → `October` (locale-dependent); an unparsable value is returned unchanged. */
+private fun monthName(yearMonth: String): String {
+    val month = yearMonth.drop(5).toIntOrNull()?.takeIf { it in 1..12 } ?: return yearMonth
+    return Month.of(month).getDisplayName(TextStyle.FULL_STANDALONE, Locale.getDefault())
 }
 
 private fun formatKm(value: Float): String =
