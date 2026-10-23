@@ -569,6 +569,19 @@ interface UrsApi {
     @DELETE("api/v1/body-measurement/{id}")
     suspend fun deleteBodyMeasurement(@Path("id") id: String)
 
+    @POST("api/v1/reminder")
+    suspend fun createUserReminder(@Body payload: UserReminderDto): UserReminderDto
+
+    /** Delta form of the list: reminders changed after the cursor (`"0"` = full). */
+    @GET("api/v1/reminder")
+    suspend fun getUserRemindersDelta(@Query("since") since: String): ch.mcfx.urs.data.sync.DeltaDto<UserReminderDto>
+
+    @PUT("api/v1/reminder/{id}")
+    suspend fun updateUserReminder(@Path("id") id: String, @Body payload: UserReminderDto)
+
+    @DELETE("api/v1/reminder/{id}")
+    suspend fun deleteUserReminder(@Path("id") id: String)
+
     @POST("api/v1/asset-component")
     suspend fun createAssetComponent(@Body payload: AssetComponentCreatePayload): AssetComponentDto
 

@@ -1205,3 +1205,14 @@ data class BodyMeasurementDto(
     @SerialName("body_measurement_bmi") val bmi: Double? = null,
     @SerialName("body_measurement_pulse_bpm") val pulseBpm: Int? = null,
 )
+
+// --- Reminders (mcfx-urs/urs-android#126) ---
+
+// Same shape for responses and for create/update requests.
+@Serializable
+data class UserReminderDto(
+    @SerialName("reminder_id") val id: String = "",
+    @SerialName("reminder_title") val title: String,
+    @SerialName("reminder_remind_at") val remindAt: String,
+    @SerialName("reminder_status") val status: String = "open",
+)

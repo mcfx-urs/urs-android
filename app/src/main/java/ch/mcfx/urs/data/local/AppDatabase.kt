@@ -41,6 +41,7 @@ import androidx.room.TypeConverters
         AssetComponentEntity::class,
         AssetCommentEntity::class,
         BodyMeasurementEntity::class,
+        UserReminderEntity::class,
     ],
     // Bumped for the isFullTank column on FillEntity, the Breadcrumbs
     // feature's LocationHistoryEntity (local capture + sync fields), and
@@ -139,7 +140,9 @@ import androidx.room.TypeConverters
     // v42: body_measurement table — same destructive-fallback handling as every bump above.
     // v43: storeName column on ListItemEntity (mcfx-urs/urs-android#133) — same
     //      destructive-fallback handling as every bump above.
-    version = 43,
+    // v44: user_reminder table (mcfx-urs/urs-android#126) — same destructive-fallback
+    //      handling as every bump above.
+    version = 44,
     exportSchema = false,
 )
 @TypeConverters(Converters::class)
@@ -177,4 +180,5 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun assetComponentDao(): AssetComponentDao
     abstract fun assetCommentDao(): AssetCommentDao
     abstract fun bodyMeasurementDao(): BodyMeasurementDao
+    abstract fun userReminderDao(): UserReminderDao
 }

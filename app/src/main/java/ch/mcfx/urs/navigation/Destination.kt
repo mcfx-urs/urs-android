@@ -3,6 +3,7 @@ package ch.mcfx.urs.navigation
 import ch.mcfx.urs.R
 import ch.mcfx.urs.assets.AssetsRoutes
 import ch.mcfx.urs.body.BodyRoutes
+import ch.mcfx.urs.reminders.RemindersRoutes
 import ch.mcfx.urs.baking.BakingRoutes
 import ch.mcfx.urs.chores.ChoresRoutes
 import ch.mcfx.urs.vehicle.VehicleHubRoutes
@@ -43,5 +44,6 @@ enum class Destination(
     KANBAN(KanbanRoutes.BOARDS, R.string.nav_kanban, isAvailable = true),
     ASSETS(AssetsRoutes.LIST, R.string.nav_assets, isAvailable = true),
     BODY(BodyRoutes.LIST, R.string.nav_body, isAvailable = true),
+    REMINDERS(RemindersRoutes.LIST, R.string.nav_reminders, isAvailable = true),
     SETTINGS(SettingsRoutes.HUB, R.string.nav_settings, isAvailable = true),
 }

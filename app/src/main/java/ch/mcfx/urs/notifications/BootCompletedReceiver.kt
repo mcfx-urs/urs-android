@@ -37,6 +37,7 @@ class BootCompletedReceiver : BroadcastReceiver() {
                 app.container.bakingRepository.rearmPendingStepAlarms()
                 app.container.noteRepository.rearmPendingReminders()
                 app.container.kanbanRepository.rearmPendingReminders()
+                app.container.userReminderRepository.rearmAll()
             } finally {
                 pendingResult.finish()
             }

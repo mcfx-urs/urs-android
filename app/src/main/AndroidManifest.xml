@@ -160,6 +160,24 @@
             android:name=".notifications.NoteReminderDoneReceiver"
             android:exported="false" />
 
+        <!-- Standalone reminders (mcfx-urs/urs-android#126): one exact alarm
+             per open reminder, plus the Done / +10 min actions of its alert
+             and the "Later…" snooze dialog. -->
+        <receiver
+            android:name=".notifications.UserReminderAlarmReceiver"
+            android:exported="false" />
+
+        <receiver
+            android:name=".notifications.UserReminderActionReceiver"
+            android:exported="false" />
+
+        <activity
+            android:name=".notifications.UserReminderSnoozeActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
         <!-- One per Kanban card due date — fired by
              AlarmManager.setExactAndAllowWhileIdle(), see
              KanbanCardAlarmScheduler. -->

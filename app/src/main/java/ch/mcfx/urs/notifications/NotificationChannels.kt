@@ -16,6 +16,7 @@ object NotificationChannels {
     const val NOTES = "notes"
     const val CHORES = "chores"
     const val KANBAN = "kanban"
+    const val REMINDERS = "reminders"
 
     private data class ChannelDef(
         val id: String,
@@ -60,6 +61,12 @@ object NotificationChannels {
             name = "Kanban board",
             description = "Due-date reminders for your Kanban cards",
             importance = NotificationManager.IMPORTANCE_DEFAULT,
+        ),
+        ChannelDef(
+            id = REMINDERS,
+            name = "Reminders",
+            description = "Alerts for your own reminders",
+            importance = NotificationManager.IMPORTANCE_HIGH,
         ),
     )
 

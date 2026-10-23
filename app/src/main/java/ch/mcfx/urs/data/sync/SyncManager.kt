@@ -4,6 +4,11 @@ import ch.mcfx.urs.data.local.AssetCommentDao
 import ch.mcfx.urs.data.local.AssetComponentDao
 import ch.mcfx.urs.data.local.AssetDao
 import ch.mcfx.urs.data.local.BodyMeasurementDao
+import ch.mcfx.urs.data.local.OutboxUserReminderDeletePayload
+import ch.mcfx.urs.data.local.OutboxUserReminderPayload
+import ch.mcfx.urs.data.local.OutboxUserReminderUpdatePayload
+import ch.mcfx.urs.data.local.UserReminderDao
+import ch.mcfx.urs.data.remote.UserReminderDto
 import ch.mcfx.urs.data.local.OutboxBodyMeasurementDeletePayload
 import ch.mcfx.urs.data.local.OutboxBodyMeasurementPayload
 import ch.mcfx.urs.data.local.OutboxBodyMeasurementUpdatePayload
@@ -189,6 +194,7 @@ class SyncManager(
     private val assetComponentDao: AssetComponentDao,
     private val assetCommentDao: AssetCommentDao,
     private val bodyMeasurementDao: BodyMeasurementDao,
+    private val userReminderDao: UserReminderDao,
     private val outboxDao: OutboxDao,
     private val reachabilityChecker: ReachabilityChecker,
     private val syncStatusStore: SyncStatusStore,
@@ -334,6 +340,9 @@ class SyncManager(
                 OutboxMutationEntity.TYPE_CREATE_BODY_MEASUREMENT -> replayCreateBodyMeasurement(mutation)
                 OutboxMutationEntity.TYPE_UPDATE_BODY_MEASUREMENT -> replayUpdateBodyMeasurement(mutation)
                 OutboxMutationEntity.TYPE_DELETE_BODY_MEASUREMENT -> replayDeleteBodyMeasurement(mutation)
+                OutboxMutationEntity.TYPE_CREATE_USER_REMINDER -> replayCreateUserReminder(mutation)
+                OutboxMutationEntity.TYPE_UPDATE_USER_REMINDER -> replayUpdateUserReminder(mutation)
+                OutboxMutationEntity.TYPE_DELETE_USER_REMINDER -> replayDeleteUserReminder(mutation)
                 else -> {
                     // Forward-compat placeholder — nothing else is queued today.
                     outboxDao.markFailed(mutation.id, "unknown outbox mutation type: ${mutation.type}")
@@ -1517,6 +1526,55 @@ class SyncManager(
         val payload = json.decodeFromString(OutboxBodyMeasurementDeletePayload.serializer(), mutation.payloadJson)
         try {
             api.deleteBodyMeasurement(payload.serverId)
+        } catch (e: HttpException) {
+            if (e.code() != 404) throw e
+        }
+        outboxDao.delete(mutation.id)
+        return true
+    }
+
+    private suspend fun replayCreateUserReminder(mutation: OutboxMutationEntity): Boolean {
+        val local = userReminderDao.getByOutboxId(mutation.id) ?: run {
+            outboxDao.delete(mutation.id)
+            return true
+        }
+        val payload = json.decodeFromString(OutboxUserReminderPayload.serializer(), mutation.payloadJson)
+        val response = api.createUserReminder(
+            UserReminderDto(title = payload.title, remindAt = payload.remindAt, status = payload.status),
+        )
+        userReminderDao.markSynced(local.id, response.id)
+        outboxDao.delete(mutation.id)
+        return true
+    }
+
+    // Identifies its target by localReminderId, resolved to a serverId here at replay time — same shape as replayUpdateBodyMeasurement.
+    private suspend fun replayUpdateUserReminder(mutation: OutboxMutationEntity): Boolean {
+        val payload = json.decodeFromString(OutboxUserReminderUpdatePayload.serializer(), mutation.payloadJson)
+        val local = userReminderDao.getById(payload.localReminderId) ?: run {
+            outboxDao.delete(mutation.id)
+            return true
+        }
+        val serverId = local.serverId ?: run {
+            outboxDao.markFailed(mutation.id, "reminder not yet synced")
+            return false
+        }
+        try {
+            api.updateUserReminder(
+                serverId,
+                UserReminderDto(title = payload.title, remindAt = payload.remindAt, status = payload.status),
+            )
+            userReminderDao.clearPending(local.id)
+        } catch (e: HttpException) {
+            if (e.code() != 404) throw e
+        }
+        outboxDao.delete(mutation.id)
+        return true
+    }
+
+    private suspend fun replayDeleteUserReminder(mutation: OutboxMutationEntity): Boolean {
+        val payload = json.decodeFromString(OutboxUserReminderDeletePayload.serializer(), mutation.payloadJson)
+        try {
+            api.deleteUserReminder(payload.serverId)
         } catch (e: HttpException) {
             if (e.code() != 404) throw e
         }

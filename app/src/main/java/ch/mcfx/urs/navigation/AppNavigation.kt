@@ -42,6 +42,9 @@ import ch.mcfx.urs.assets.AssetsRoutes
 import ch.mcfx.urs.body.BodyEditScreen
 import ch.mcfx.urs.body.BodyRoutes
 import ch.mcfx.urs.body.BodyScreen
+import ch.mcfx.urs.reminders.ReminderEditScreen
+import ch.mcfx.urs.reminders.RemindersRoutes
+import ch.mcfx.urs.reminders.RemindersScreen
 import ch.mcfx.urs.assets.AssetsScreen
 import ch.mcfx.urs.auth.BiometricUnlockScreen
 import ch.mcfx.urs.auth.LoginScreen
@@ -538,6 +541,22 @@ fun AppNavigation(onNavControllerReady: (NavHostController) -> Unit = {}) {
                         val measurementId = backStackEntry.arguments?.getLong("measurementId") ?: return@composable
                         BodyEditScreen(measurementId = measurementId, onDone = { navController.popBackStack() })
                     }
+                    composable(Destination.REMINDERS.route) {
+                        RemindersScreen(
+                            onAdd = { navController.navigate(RemindersRoutes.ADD) },
+                            onEdit = { reminderId -> navController.navigate(RemindersRoutes.edit(reminderId)) },
+                        )
+                    }
+                    composable(RemindersRoutes.ADD) {
+                        ReminderEditScreen(onDone = { navController.popBackStack() })
+                    }
+                    composable(
+                        route = RemindersRoutes.EDIT,
+                        arguments = listOf(navArgument("reminderId") { type = NavType.LongType }),
+                    ) { backStackEntry ->
+                        val reminderId = backStackEntry.arguments?.getLong("reminderId") ?: return@composable
+                        ReminderEditScreen(reminderId = reminderId, onDone = { navController.popBackStack() })
+                    }
                     composable(Destination.BEER.route) { BeerScreen() }
                     composable(Destination.WORK_TIME.route) {
                         WorkTimeScreen(
@@ -725,6 +744,10 @@ private val BODY_ROUTE_LABELS = mapOf(
     BodyRoutes.ADD to R.string.body_add_title,
 )
 
+private val REMINDERS_ROUTE_LABELS = mapOf(
+    RemindersRoutes.ADD to R.string.reminder_add_title,
+)
+
 // Home, Fuel, Inventory and Shopping List currently get the accent-colored
 // top-bar/drawer-icon treatment; every Fuel/Inventory/Shopping List subpage
 // route is prefixed accordingly, so a prefix check covers those too without
@@ -751,4 +774,5 @@ private fun currentScreenLabel(route: String): Int =
         ?: JOURNAL_ROUTE_LABELS[route]
         ?: ASSETS_ROUTE_LABELS[route]
         ?: BODY_ROUTE_LABELS[route]
+        ?: REMINDERS_ROUTE_LABELS[route]
         ?: R.string.app_name

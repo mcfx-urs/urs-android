@@ -15,6 +15,8 @@ import ch.mcfx.urs.chores.ChoreOrderStore
 import ch.mcfx.urs.kanban.KanbanViewModeStore
 import ch.mcfx.urs.data.AssetRepository
 import ch.mcfx.urs.data.BodyMeasurementRepository
+import ch.mcfx.urs.data.UserReminderRepository
+import ch.mcfx.urs.notifications.UserReminderAlertStore
 import ch.mcfx.urs.chores.ChoreOverdueWorker
 import ch.mcfx.urs.chores.ChoreReminderSettingsStore
 import ch.mcfx.urs.data.AudioNoteRepository
@@ -353,6 +355,7 @@ class AppContainer(context: Context) {
         assetComponentDao = database.assetComponentDao(),
         assetCommentDao = database.assetCommentDao(),
         bodyMeasurementDao = database.bodyMeasurementDao(),
+        userReminderDao = database.userReminderDao(),
         outboxDao = database.outboxDao(),
         reachabilityChecker = reachabilityChecker,
         syncStatusStore = syncStatusStore,
@@ -536,6 +539,17 @@ class AppContainer(context: Context) {
         json = json,
         cursorStore = pullCursorStore,
     )
+    val userReminderRepository = UserReminderRepository(
+        context = appContext,
+        api = ursApi,
+        dao = database.userReminderDao(),
+        outboxDao = database.outboxDao(),
+        syncManager = syncManager,
+        applicationScope = applicationScope,
+        json = json,
+        cursorStore = pullCursorStore,
+        alertStore = UserReminderAlertStore(appContext),
+    )
 
     // Everything from here down needs one repository or another — that's
     // why it's built last, not with the other sync/network setup above (see
@@ -558,6 +572,7 @@ class AppContainer(context: Context) {
         tagRepository = tagRepository,
         assetRepository = assetRepository,
         bodyMeasurementRepository = bodyMeasurementRepository,
+        userReminderRepository = userReminderRepository,
         syncStatusStore = syncStatusStore,
     )
 

@@ -7,6 +7,7 @@ import android.os.SystemClock
 import android.util.Log
 import ch.mcfx.urs.data.AssetRepository
 import ch.mcfx.urs.data.BodyMeasurementRepository
+import ch.mcfx.urs.data.UserReminderRepository
 import ch.mcfx.urs.data.CatalogRepository
 import ch.mcfx.urs.data.ChoreRepository
 import ch.mcfx.urs.data.FuelRepository
@@ -73,6 +74,7 @@ class PullCoordinator(
     private val tagRepository: TagRepository,
     private val assetRepository: AssetRepository,
     private val bodyMeasurementRepository: BodyMeasurementRepository,
+    private val userReminderRepository: UserReminderRepository,
     private val syncStatusStore: SyncStatusStore,
 ) {
     // Guards against two pullAll() calls (e.g. a connectivity event and a
@@ -149,6 +151,7 @@ class PullCoordinator(
             pull("Tag") { tagRepository.refreshFromBackend() }
             pull("Asset") { assetRepository.refreshFromBackend() }
             pull("BodyMeasurement") { bodyMeasurementRepository.refreshFromBackend() }
+            pull("UserReminder") { userReminderRepository.refreshFromBackend() }
 
             syncStatusStore.recordPullFinished(hadErrors = anyFailed, results = results, trigger = trigger, network = network)
             finished = true

@@ -58,7 +58,10 @@ enum class OutboxStatus { PENDING, SYNCING, FAILED }
  * [TYPE_UPDATE_ASSET_COMMENT]/[TYPE_DELETE_ASSET_COMMENT],
  * [OutboxBodyMeasurementPayload]/[OutboxBodyMeasurementUpdatePayload]/
  * [OutboxBodyMeasurementDeletePayload] for [TYPE_CREATE_BODY_MEASUREMENT]/
- * [TYPE_UPDATE_BODY_MEASUREMENT]/[TYPE_DELETE_BODY_MEASUREMENT].
+ * [TYPE_UPDATE_BODY_MEASUREMENT]/[TYPE_DELETE_BODY_MEASUREMENT],
+ * [OutboxUserReminderPayload]/[OutboxUserReminderUpdatePayload]/
+ * [OutboxUserReminderDeletePayload] for [TYPE_CREATE_USER_REMINDER]/
+ * [TYPE_UPDATE_USER_REMINDER]/[TYPE_DELETE_USER_REMINDER].
  * [createdAt] drives strict FIFO replay order (see `SyncManager`), not
  * wall-clock display.
  */
@@ -137,5 +140,8 @@ data class OutboxMutationEntity(
         const val TYPE_CREATE_BODY_MEASUREMENT = "CREATE_BODY_MEASUREMENT"
         const val TYPE_UPDATE_BODY_MEASUREMENT = "UPDATE_BODY_MEASUREMENT"
         const val TYPE_DELETE_BODY_MEASUREMENT = "DELETE_BODY_MEASUREMENT"
+        const val TYPE_CREATE_USER_REMINDER = "CREATE_USER_REMINDER"
+        const val TYPE_UPDATE_USER_REMINDER = "UPDATE_USER_REMINDER"
+        const val TYPE_DELETE_USER_REMINDER = "DELETE_USER_REMINDER"
     }
 }
