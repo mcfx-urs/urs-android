@@ -10,6 +10,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Body: measurement history for weight, body fat, muscle, water, bone mass, BMI and pulse, filled from a photo of the scale display that is read on the device (#128)
 - Breadcrumbs: track line width setting with a fixed width or a variable width that gets thinner the longer the visible route is; the contrasting outline follows the line width (#127)
 
+### Changed
+
+- Work time: the entry list shows the weekday name after the date (#129)
+
 ## [1.12.0] - 2026-10-18
 
 ### Changed

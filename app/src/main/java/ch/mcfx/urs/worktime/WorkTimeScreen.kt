@@ -492,7 +492,7 @@ private fun EntryCard(entryWithBreaks: WorkTimeEntryWithBreaks, userDefaultTarge
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            UrsText(entryWithBreaks.entry.date, style = UrsTheme.typography.cardTitle)
+            UrsText(dateWithWeekday(entryWithBreaks.entry.date), style = UrsTheme.typography.cardTitle)
             Row(
                 horizontalArrangement = Arrangement.spacedBy(Spacing.s),
                 verticalAlignment = Alignment.CenterVertically,
@@ -692,6 +692,12 @@ private fun DeleteConfirmSheet(onConfirm: () -> Unit, onCancel: () -> Unit) {
 
 // Not private: also used by WorkTimeAddScreen's live daily-total preview.
 fun formatHours(hours: Float): String = String.format(Locale.US, "%.2f", hours)
+
+/** `2026-08-21` → `2026-08-21 - Friday`; an unparsable date is returned unchanged. */
+private fun dateWithWeekday(date: String): String {
+    val parsed = runCatching { LocalDate.parse(date) }.getOrNull() ?: return date
+    return "$date - ${parsed.dayOfWeek.getDisplayName(JavaTimeTextStyle.FULL, Locale.getDefault())}"
+}
 
 fun formatSignedHours(hours: Float): String =
     if (hours >= 0) "+${formatHours(hours)}" else formatHours(hours)
