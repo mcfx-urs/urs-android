@@ -34,6 +34,10 @@ data class ListItemEntity(
     // "Only buy this on sale" — flags stock-up items (e.g. toilet paper)
     // that should stay on the list until a promo price comes along.
     val onSale: Boolean = false,
+    // Name of the item's store (mcfx-urs/urs-backend#25), a tag of the store
+    // pool; its color is looked up by name in [ch.mcfx.urs.data.TagRepository].
+    // Null = no store.
+    val storeName: String? = null,
     val syncStatus: SyncStatus,
 )
 

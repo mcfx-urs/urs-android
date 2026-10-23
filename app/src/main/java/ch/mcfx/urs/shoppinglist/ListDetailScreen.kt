@@ -3,6 +3,8 @@ package ch.mcfx.urs.shoppinglist
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,12 +24,15 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import ch.mcfx.urs.R
+import ch.mcfx.urs.chores.parseChoreColor
+import ch.mcfx.urs.data.alphabeticSortKey
 import ch.mcfx.urs.data.ShoppingListItemDetail
 import ch.mcfx.urs.data.local.CatalogProductEntity
 import ch.mcfx.urs.ui.components.UrsBottomSheet
 import ch.mcfx.urs.ui.components.UrsButton
 import ch.mcfx.urs.ui.components.UrsDockedPanel
 import ch.mcfx.urs.ui.components.UrsFab
+import ch.mcfx.urs.ui.components.UrsFilterChip
 import ch.mcfx.urs.ui.components.UrsProgressIndicator
 import ch.mcfx.urs.ui.components.UrsSectionDivider
 import ch.mcfx.urs.ui.components.UrsSquareTile
@@ -49,6 +54,7 @@ fun ListDetailScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val showAddProduct by viewModel.showAddProduct.collectAsStateWithLifecycle()
     val noteForm by viewModel.noteForm.collectAsStateWithLifecycle()
+    val stores by viewModel.stores.collectAsStateWithLifecycle()
 
     Box(modifier = Modifier.fillMaxSize()) {
         when (val state = uiState) {
@@ -63,6 +69,7 @@ fun ListDetailScreen(
                 )
                 ItemGrid(
                     groups = state.groups,
+                    stores = stores,
                     recentlyUsed = state.recentlyUsed,
                     onRemove = viewModel::removeItem,
                     onLongPress = viewModel::openNoteForm,
@@ -93,7 +100,7 @@ fun ListDetailScreen(
 
     if (noteForm.item != null) {
         UrsBottomSheet(onDismissRequest = viewModel::closeNoteForm) {
-            NoteForm(form = noteForm, viewModel = viewModel)
+            NoteForm(form = noteForm, stores = stores, viewModel = viewModel)
         }
     }
 }
@@ -101,6 +108,7 @@ fun ListDetailScreen(
 @Composable
 private fun ItemGrid(
     groups: List<ShoppingListCategoryGroup>,
+    stores: Map<String, String>,
     recentlyUsed: List<CatalogProductEntity>,
     onRemove: (ShoppingListItemDetail) -> Unit,
     onLongPress: (ShoppingListItemDetail) -> Unit,
@@ -134,7 +142,7 @@ private fun ItemGrid(
                 )
             }
             items(group.items, key = { it.item.id }) { detail ->
-                ItemTile(detail = detail, onRemove = onRemove, onLongPress = onLongPress)
+                ItemTile(detail = detail, stores = stores, onRemove = onRemove, onLongPress = onLongPress)
             }
         }
 
@@ -171,21 +179,27 @@ private fun LazyGridScope.fullWidthItem(key: String, content: @Composable () -> 
 @Composable
 private fun ItemTile(
     detail: ShoppingListItemDetail,
+    stores: Map<String, String>,
     onRemove: (ShoppingListItemDetail) -> Unit,
     onLongPress: (ShoppingListItemDetail) -> Unit,
 ) {
+    val storeName = detail.item.storeName
     UrsSquareTile(
         title = detail.productName,
         catalogImageId = detail.catalogImageId,
         onClick = { onRemove(detail) },
         onLongClick = { onLongPress(detail) },
         topEndBadge = detail.item.quantity?.let { stringResource(R.string.shoppinglist_item_quantity_badge, it) },
+        storeLabel = storeName,
+        // Null until the store pool knows the store (a store created moments ago, before the next pull).
+        storeColor = storeName?.let { stores[it] }?.let(::parseChoreColor),
         hazardBorder = detail.item.onSale,
     )
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun NoteForm(form: AddNoteFormState, viewModel: ListDetailViewModel) {
+private fun NoteForm(form: AddNoteFormState, stores: Map<String, String>, viewModel: ListDetailViewModel) {
     val detail = form.item ?: return
     Column(
         modifier = Modifier.padding(horizontal = Spacing.xl).padding(bottom = Spacing.xxl),
@@ -206,6 +220,27 @@ private fun NoteForm(form: AddNoteFormState, viewModel: ListDetailViewModel) {
             onDecrement = viewModel::decrementQuantity,
             onToggleOnSale = viewModel::toggleOnSale,
         )
+        UrsTextField(
+            value = form.storeName,
+            onValueChange = viewModel::setStoreName,
+            label = stringResource(R.string.shoppinglist_item_store),
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        if (stores.isNotEmpty()) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(Spacing.s),
+                verticalArrangement = Arrangement.spacedBy(Spacing.s),
+            ) {
+                stores.keys.sortedBy { it.alphabeticSortKey() }.forEach { name ->
+                    UrsFilterChip(
+                        label = name,
+                        selected = name == form.storeName.trim(),
+                        onClick = { viewModel.setStoreName(if (name == form.storeName.trim()) "" else name) },
+                    )
+                }
+            }
+        }
         UrsButton(
             text = stringResource(R.string.save),
             onClick = viewModel::saveNote,

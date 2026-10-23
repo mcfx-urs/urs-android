@@ -137,7 +137,9 @@ import androidx.room.TypeConverters
     // v41: template, size and barcode-list columns on CatalogProductEntity —
     //      same destructive-fallback handling as every bump above.
     // v42: body_measurement table — same destructive-fallback handling as every bump above.
-    version = 42,
+    // v43: storeName column on ListItemEntity (mcfx-urs/urs-android#133) — same
+    //      destructive-fallback handling as every bump above.
+    version = 43,
     exportSchema = false,
 )
 @TypeConverters(Converters::class)

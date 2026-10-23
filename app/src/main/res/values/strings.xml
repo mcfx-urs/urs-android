@@ -746,6 +746,7 @@
     <string name="shoppinglist_items_empty">No products on this list yet.</string>
     <string name="shoppinglist_recently_used">Recently used</string>
     <string name="shoppinglist_item_note">Note (optional)</string>
+    <string name="shoppinglist_item_store">Store (optional)</string>
     <string name="shoppinglist_item_quantity">Quantity</string>
     <string name="shoppinglist_item_quantity_unset">-</string>
     <string name="shoppinglist_item_quantity_decrement">Decrease quantity</string>

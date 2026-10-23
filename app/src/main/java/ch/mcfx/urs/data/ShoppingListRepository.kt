@@ -238,10 +238,11 @@ class ShoppingListRepository(
         note: String?,
         quantity: Int? = null,
         onSale: Boolean = false,
+        storeName: String? = null,
     ): Long {
         val payload = OutboxListItemPayload(
             listId = listId, catalogProductId = catalogProductId, note = note,
-            quantity = quantity, onSale = onSale,
+            quantity = quantity, onSale = onSale, storeName = storeName,
         )
         val outboxId = outboxDao.insert(
             OutboxMutationEntity(
@@ -253,7 +254,7 @@ class ShoppingListRepository(
         val localId = listItemDao.upsert(
             ListItemEntity(
                 outboxId = outboxId, listId = listId, catalogProductId = catalogProductId, note = note,
-                quantity = quantity, onSale = onSale,
+                quantity = quantity, onSale = onSale, storeName = storeName,
                 syncStatus = SyncStatus.PENDING,
             ),
         )
@@ -284,20 +285,26 @@ class ShoppingListRepository(
      * [renameList]/[WorkTimeRepository.updateEntry]. `checked` is gone
      * entirely — this now only ever edits the note.
      */
-    suspend fun updateItem(localId: Long, note: String?, quantity: Int? = null, onSale: Boolean = false) {
+    suspend fun updateItem(
+        localId: Long,
+        note: String?,
+        quantity: Int? = null,
+        onSale: Boolean = false,
+        storeName: String? = null,
+    ) {
         val current = listItemDao.getById(localId) ?: return
 
         val outboxId = if (current.serverId == null) {
             val payload = OutboxListItemPayload(
                 listId = current.listId, catalogProductId = current.catalogProductId, note = note,
-                quantity = quantity, onSale = onSale,
+                quantity = quantity, onSale = onSale, storeName = storeName,
             )
             current.outboxId?.let { outboxDao.updatePayload(it, json.encodeToString(payload)) }
             current.outboxId
         } else {
             current.outboxId?.let { outboxDao.delete(it) }
             val payload = OutboxListItemUpdatePayload(
-                serverId = current.serverId, note = note, quantity = quantity, onSale = onSale,
+                serverId = current.serverId, note = note, quantity = quantity, onSale = onSale, storeName = storeName,
             )
             outboxDao.insert(
                 OutboxMutationEntity(
@@ -308,7 +315,7 @@ class ShoppingListRepository(
             )
         }
 
-        listItemDao.updateFields(localId, note, quantity, onSale, SyncStatus.PENDING, outboxId)
+        listItemDao.updateFields(localId, note, quantity, onSale, storeName, SyncStatus.PENDING, outboxId)
         applicationScope.launch { syncManager.syncNow() }
     }
 
@@ -444,5 +451,6 @@ private fun ListItemDto.toEntity() = ListItemEntity(
     note = note.ifEmpty { null },
     quantity = quantity,
     onSale = onSale,
+    storeName = store?.name,
     syncStatus = SyncStatus.SYNCED,
 )

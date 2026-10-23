@@ -22,6 +22,7 @@ data class OutboxListItemPayload(
     val note: String? = null,
     val quantity: Int? = null,
     val onSale: Boolean = false,
+    val storeName: String? = null,
 )
 
 /**
@@ -38,6 +39,7 @@ data class OutboxListItemUpdatePayload(
     val note: String? = null,
     val quantity: Int? = null,
     val onSale: Boolean = false,
+    val storeName: String? = null,
 )
 
 /** Same shape as [OutboxWorkTimeEntryDeletePayload]. */

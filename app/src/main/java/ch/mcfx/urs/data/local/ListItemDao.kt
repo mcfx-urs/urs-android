@@ -85,7 +85,7 @@ interface ListItemDao {
     suspend fun markSynced(id: Long, serverId: String, listId: String)
 
     @Query(
-        "UPDATE list_item SET note = :note, quantity = :quantity, onSale = :onSale, " +
+        "UPDATE list_item SET note = :note, quantity = :quantity, onSale = :onSale, storeName = :storeName, " +
             "syncStatus = :syncStatus, outboxId = :outboxId WHERE id = :id",
     )
     suspend fun updateFields(
@@ -93,6 +93,7 @@ interface ListItemDao {
         note: String?,
         quantity: Int?,
         onSale: Boolean,
+        storeName: String?,
         syncStatus: SyncStatus,
         outboxId: Long?,
     )

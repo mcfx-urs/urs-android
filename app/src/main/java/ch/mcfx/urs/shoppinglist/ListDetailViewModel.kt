@@ -9,13 +9,18 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import ch.mcfx.urs.UrsApplication
 import ch.mcfx.urs.data.ShoppingListItemDetail
 import ch.mcfx.urs.data.ShoppingListRepository
+import ch.mcfx.urs.data.TagDomain
+import ch.mcfx.urs.data.TagRepository
 import ch.mcfx.urs.data.alphabeticSortKey
 import ch.mcfx.urs.data.local.CatalogProductEntity
 import ch.mcfx.urs.data.local.publicId
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -36,6 +41,8 @@ data class AddNoteFormState(
     val note: String = "",
     val quantity: Int? = null,
     val onSale: Boolean = false,
+    // Free text: picking an existing store fills it in, anything else is a new store.
+    val storeName: String = "",
 )
 
 /**
@@ -50,6 +57,7 @@ data class AddNoteFormState(
  */
 class ListDetailViewModel(
     private val repository: ShoppingListRepository,
+    private val tagRepository: TagRepository,
     private val listId: String,
     private val uncategorizedLabel: String,
 ) : ViewModel() {
@@ -59,6 +67,11 @@ class ListDetailViewModel(
 
     private val _showAddProduct = MutableStateFlow(false)
     val showAddProduct: StateFlow<Boolean> = _showAddProduct.asStateFlow()
+
+    /** Store pool as name to color, for the store chips. */
+    val stores: StateFlow<Map<String, String>> = tagRepository.tags
+        .map { tags -> tags.filter { it.domain == TagDomain.STORE.wire }.associate { it.name to it.color } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
     private val _noteForm = MutableStateFlow(AddNoteFormState())
     val noteForm: StateFlow<AddNoteFormState> = _noteForm.asStateFlow()
@@ -86,6 +99,7 @@ class ListDetailViewModel(
         }
         viewModelScope.launch { repository.refreshFromBackend() }
         viewModelScope.launch { repository.refreshRecentlyUsed(listId) }
+        viewModelScope.launch { tagRepository.refreshFromBackend() }
     }
 
     /** Tap a tile = remove it from the list — no separate check action any more. */
@@ -104,6 +118,7 @@ class ListDetailViewModel(
             note = detail.item.note.orEmpty(),
             quantity = detail.item.quantity,
             onSale = detail.item.onSale,
+            storeName = detail.item.storeName.orEmpty(),
         )
     }
 
@@ -132,6 +147,8 @@ class ListDetailViewModel(
 
     fun toggleOnSale() = _noteForm.update { it.copy(onSale = !it.onSale) }
 
+    fun setStoreName(value: String) = _noteForm.update { it.copy(storeName = value) }
+
     fun closeNoteForm() {
         _noteForm.value = AddNoteFormState()
     }
@@ -145,6 +162,7 @@ class ListDetailViewModel(
                 note = form.note.trim().ifEmpty { null },
                 quantity = form.quantity,
                 onSale = form.onSale,
+                storeName = form.storeName.trim().ifEmpty { null },
             )
         }
         _noteForm.value = AddNoteFormState()
@@ -162,7 +180,7 @@ class ListDetailViewModel(
         fun factory(listId: String, uncategorizedLabel: String): ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 val app = this[APPLICATION_KEY] as UrsApplication
-                ListDetailViewModel(app.container.shoppingListRepository, listId, uncategorizedLabel)
+                ListDetailViewModel(app.container.shoppingListRepository, app.container.tagRepository, listId, uncategorizedLabel)
             }
         }
     }

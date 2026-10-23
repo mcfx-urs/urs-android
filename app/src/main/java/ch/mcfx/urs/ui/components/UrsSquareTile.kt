@@ -29,6 +29,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import ch.mcfx.urs.BuildConfig
 import ch.mcfx.urs.UrsApplication
+import ch.mcfx.urs.chores.readableTextColor
 import ch.mcfx.urs.ui.theme.UrsTheme
 import ch.mcfx.urs.ui.tokens.Radius
 import ch.mcfx.urs.ui.tokens.Spacing
@@ -87,6 +88,9 @@ fun UrsSquareTile(
     mutedTitle: Boolean = false,
     quantityBadge: String? = null,
     topEndBadge: String? = null,
+    // Store chip of a shopping list item, drawn in the store's own color.
+    storeLabel: String? = null,
+    storeColor: Color? = null,
     hazardBorder: Boolean = false,
 ) {
     val colors = UrsTheme.colors
@@ -134,6 +138,16 @@ fun UrsSquareTile(
             if (quantityBadge != null) {
                 UrsPill(
                     text = quantityBadge,
+                    modifier = Modifier.align(Alignment.TopStart).padding(Spacing.xs),
+                )
+            }
+
+            if (storeLabel != null) {
+                val container = storeColor ?: colors.onSurfaceMuted.copy(alpha = 0.2f)
+                UrsPill(
+                    text = storeLabel,
+                    containerColor = container,
+                    contentColor = if (storeColor != null) readableTextColor(storeColor) else colors.onSurface,
                     modifier = Modifier.align(Alignment.TopStart).padding(Spacing.xs),
                 )
             }

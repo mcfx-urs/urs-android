@@ -506,6 +506,8 @@ data class ListItemDto(
     @SerialName("list_item_note") val note: String = "",
     @SerialName("list_item_quantity") val quantity: Int? = null,
     @SerialName("list_item_on_sale") val onSale: Boolean = false,
+    // Store tag of the item (mcfx-urs/urs-backend#25); null = none.
+    @SerialName("list_item_store") val store: TagDto? = null,
 )
 
 @Serializable
@@ -515,6 +517,8 @@ data class ListItemPayload(
     @SerialName("list_item_note") val note: String = "",
     @SerialName("list_item_quantity") val quantity: Int? = null,
     @SerialName("list_item_on_sale") val onSale: Boolean = false,
+    // Store name, created if new; null is not sent (no store).
+    @SerialName("list_item_store_name") val storeName: String? = null,
 )
 
 // Separate from ListItemPayload so an update can never accidentally touch
@@ -527,6 +531,8 @@ data class ListItemUpdatePayload(
     @SerialName("list_item_note") val note: String = "",
     @SerialName("list_item_quantity") val quantity: Int? = null,
     @SerialName("list_item_on_sale") val onSale: Boolean = false,
+    // Store name, created if new; "" clears the store.
+    @SerialName("list_item_store_name") val storeName: String? = null,
     // Basis timestamp for the backend's last-write-wins guard.
     @SerialName("list_item_updated_at") val updatedAt: String = "",
 )

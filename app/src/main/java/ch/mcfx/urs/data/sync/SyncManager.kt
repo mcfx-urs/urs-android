@@ -704,7 +704,7 @@ class SyncManager(
         val response = api.createListItem(
             ListItemPayload(
                 listId = resolvedListId, catalogProductId = payload.catalogProductId, note = payload.note.orEmpty(),
-                quantity = payload.quantity, onSale = payload.onSale,
+                quantity = payload.quantity, onSale = payload.onSale, storeName = payload.storeName,
             ),
         )
 
@@ -724,6 +724,7 @@ class SyncManager(
                     note = payload.note.orEmpty(),
                     quantity = payload.quantity,
                     onSale = payload.onSale,
+                    storeName = payload.storeName.orEmpty(),
                     updatedAt = mutation.createdAt.toUpdatedAtBasis(),
                 ),
             )
