@@ -530,9 +530,12 @@ interface UrsApi {
     @GET("api/v1/tags")
     suspend fun getTagsDelta(@Query("since") since: String): DeltaDto<TagDto>
 
-    // mcfx-urs/urs-backend#15 — recolor the caller's own existing tag (Settings → Tags).
+    // Rename and/or recolor the caller's own existing tag of a pool (Settings → Tags).
     @PUT("api/v1/tags/{name}")
-    suspend fun updateTagColor(@Path("name") name: String, @Body payload: TagColorUpdatePayload)
+    suspend fun updateTag(@Path("name") name: String, @Query("domain") domain: String, @Body payload: TagUpdatePayload)
+
+    @DELETE("api/v1/tags/{name}")
+    suspend fun deleteTag(@Path("name") name: String, @Query("domain") domain: String)
 
     @DELETE("api/v1/kanban/checklist-item/{id}")
     suspend fun deleteKanbanChecklistItem(@Path("id") id: String)

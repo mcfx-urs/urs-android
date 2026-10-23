@@ -69,7 +69,7 @@ class NoteRepository(
 
     suspend fun getTags(localNoteId: Long): List<TagEntity> = tagDao.getByNoteId(localNoteId)
 
-    suspend fun suggestTags(query: String): List<String> = tagRepository.suggest(query)
+    suspend fun suggestTags(query: String): List<String> = tagRepository.suggest(TagDomain.NOTE, query)
 
     suspend fun createNote(title: String, content: String, reminderAtMillis: Long?, tags: List<String>) {
         val payload = OutboxNoteCreatePayload(title = title, content = content, reminderAtMillis = reminderAtMillis, tags = tags)

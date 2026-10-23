@@ -331,7 +331,7 @@ class KanbanRepository(
 
     suspend fun getTags(localCardId: Long): List<TagEntity> = tagDao.getByCardId(localCardId)
 
-    suspend fun suggestTags(query: String): List<String> = tagRepository.suggest(query)
+    suspend fun suggestTags(query: String): List<String> = tagRepository.suggest(TagDomain.KANBAN, query)
 
     suspend fun createCard(
         columnId: String,

@@ -17,6 +17,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Fuel statistics: the monthly list is grouped under year headings and shows the month name instead of the number (#131)
 - Breadcrumbs: the map controls button moved from the top right to the bottom right (#132)
 - Kanban: column titles have more space from the top and left edge (#134)
+- Settings → Tags: tags are listed per feature (Notes, Kanban, Assets, Stores) and can be recolored, renamed and deleted; tag suggestions in notes and Kanban cards only offer tags of their own feature (#135)
 
 ## [1.12.0] - 2026-10-18
 

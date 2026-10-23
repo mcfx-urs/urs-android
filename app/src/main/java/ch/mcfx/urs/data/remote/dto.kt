@@ -863,12 +863,15 @@ data class TagDto(
     val color: String,
     // Present on delta pulls only; identifies the tag for merges.
     @SerialName("tag_id") val tagId: String? = null,
+    // Pool of the tag (mcfx-urs/urs-backend#26): note, kanban, asset or store.
+    val domain: String = "note",
 )
 
-// mcfx-urs/urs-backend#15 — request body for PUT /api/v1/tags/{name}.
+// Request body for PUT /api/v1/tags/{name}; a null field is not sent and stays unchanged.
 @Serializable
-data class TagColorUpdatePayload(
-    val color: String,
+data class TagUpdatePayload(
+    val name: String? = null,
+    val color: String? = null,
 )
 
 @Serializable

@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import ch.mcfx.urs.UrsApplication
+import ch.mcfx.urs.data.TagDomain
 import ch.mcfx.urs.data.TagRepository
 import ch.mcfx.urs.data.alphabeticSortKey
 import ch.mcfx.urs.data.remote.TagDto
@@ -15,14 +16,29 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import retrofit2.HttpException
+
+/** The tag being edited in Settings → Tags; [name] and [color] are the unsaved inputs. */
+data class TagEditorState(
+    val tag: TagDto,
+    val name: String,
+    val color: String,
+    val colorPickerOpen: Boolean = false,
+    val confirmingDelete: Boolean = false,
+    val saving: Boolean = false,
+    val error: TagEditorError? = null,
+)
+
+enum class TagEditorError { NAME_TAKEN, FAILED }
 
 /**
- * Settings → Tags screen (mcfx-urs/urs-android#103) — lists the caller's
- * full shared tag pool (Notes + Kanban, mcfx-urs/urs-backend#11) and lets
- * any one be recolored via mcfx-urs/urs-backend#15's endpoint.
+ * Settings → Tags screen (mcfx-urs/urs-android#103, #135) — lists the
+ * caller's tags of one feature pool at a time (mcfx-urs/urs-backend#26) and
+ * lets any one be recolored, renamed or deleted.
  */
 class TagsSettingsViewModel(private val tagRepository: TagRepository) : ViewModel() {
 
@@ -33,32 +49,75 @@ class TagsSettingsViewModel(private val tagRepository: TagRepository) : ViewMode
         viewModelScope.launch { tagRepository.refreshFromBackend() }
     }
 
-    val tags: StateFlow<List<TagDto>> = tagRepository.tags
-        .map { tags -> tags.sortedBy { it.name.alphabeticSortKey() } }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    private val _selectedDomain = MutableStateFlow(TagDomain.NOTE)
+    val selectedDomain: StateFlow<TagDomain> = _selectedDomain.asStateFlow()
 
-    private val _editingTag = MutableStateFlow<TagDto?>(null)
-    val editingTag: StateFlow<TagDto?> = _editingTag.asStateFlow()
-
-    fun openColorPicker(tag: TagDto) {
-        _editingTag.value = tag
+    fun selectDomain(domain: TagDomain) {
+        _selectedDomain.value = domain
     }
 
-    fun closeColorPicker() {
-        _editingTag.value = null
+    val tags: StateFlow<List<TagDto>> = combine(tagRepository.tags, _selectedDomain) { tags, domain ->
+        tags.filter { it.domain == domain.wire }.sortedBy { it.name.alphabeticSortKey() }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    private val _editor = MutableStateFlow<TagEditorState?>(null)
+    val editor: StateFlow<TagEditorState?> = _editor.asStateFlow()
+
+    fun openEditor(tag: TagDto) {
+        _editor.value = TagEditorState(tag = tag, name = tag.name, color = tag.color)
     }
 
-    fun setColor(color: String) {
-        val tag = _editingTag.value ?: return
-        _editingTag.value = null
+    fun closeEditor() {
+        _editor.value = null
+    }
+
+    fun setName(value: String) = _editor.update { it?.copy(name = value, error = null) }
+
+    fun openColorPicker() = _editor.update { it?.copy(colorPickerOpen = true) }
+
+    fun closeColorPicker() = _editor.update { it?.copy(colorPickerOpen = false) }
+
+    fun setColor(color: String) = _editor.update { it?.copy(color = color, colorPickerOpen = false) }
+
+    fun requestDelete() = _editor.update { it?.copy(confirmingDelete = true) }
+
+    fun cancelDelete() = _editor.update { it?.copy(confirmingDelete = false) }
+
+    fun save() {
+        val editor = _editor.value ?: return
+        val newName = editor.name.trim()
+        if (newName.isEmpty() || editor.saving) return
+        _editor.update { it?.copy(saving = true, error = null) }
         viewModelScope.launch {
             try {
-                tagRepository.updateColor(tag.name, color)
+                tagRepository.updateTag(
+                    domain = _selectedDomain.value,
+                    name = editor.tag.name,
+                    newName = newName.takeIf { it != editor.tag.name },
+                    color = editor.color.takeIf { it != editor.tag.color },
+                )
+                _editor.value = null
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                val error = if (e is HttpException && e.code() == 409) TagEditorError.NAME_TAKEN else TagEditorError.FAILED
+                _editor.update { it?.copy(saving = false, error = error) }
+            }
+        }
+    }
+
+    fun confirmDelete() {
+        val editor = _editor.value ?: return
+        if (editor.saving) return
+        _editor.update { it?.copy(saving = true, error = null) }
+        viewModelScope.launch {
+            try {
+                tagRepository.deleteTag(_selectedDomain.value, editor.tag.name)
+                _editor.value = null
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
-                // Best-effort — the row simply keeps its old color if this
-                // failed server-side; the user can retry the tap.
+                _editor.update { it?.copy(saving = false, confirmingDelete = false, error = TagEditorError.FAILED) }
             }
         }
     }

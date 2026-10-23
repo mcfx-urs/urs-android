@@ -763,7 +763,17 @@
 
     <string name="settings_tile_product_management">Product Management</string>
     <string name="settings_tile_tags">Tags</string>
-    <string name="tags_settings_empty">No tags yet — tags you add to notes or Kanban cards will show up here.</string>
+    <string name="tags_settings_empty">No tags yet — tags you add will show up here.</string>
+    <string name="tags_domain_note">Notes</string>
+    <string name="tags_domain_kanban">Kanban</string>
+    <string name="tags_domain_asset">Assets</string>
+    <string name="tags_domain_store">Stores</string>
+    <string name="tags_edit_name">Name</string>
+    <string name="tags_edit_color">Color</string>
+    <string name="tags_edit_delete">Delete</string>
+    <string name="tags_delete_confirm_title">Delete this tag?</string>
+    <string name="tags_delete_confirm_body">It is removed from everything it is attached to. This can\'t be undone.</string>
+    <string name="tags_error_exists">A tag with this name already exists.</string>
     <string name="product_management_tab_products">PRODUCTS</string>
     <string name="product_management_tab_categories">CATEGORIES</string>
     <string name="product_management_tab_catalog_search">CATALOG</string>
