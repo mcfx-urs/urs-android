@@ -443,7 +443,7 @@ private fun BoardListView(detail: KanbanBoardDetail, tagFilter: Set<String>, vie
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .clickable { viewModel.openColumnActionSheet(columnWithCards.column) }
-                                        .padding(vertical = Spacing.s),
+                                        .padding(start = Spacing.s, top = Spacing.m, bottom = Spacing.s),
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
@@ -607,7 +607,7 @@ private fun BoardColumnsRow(detail: KanbanBoardDetail, tagFilter: Set<String>, v
                     )
                 }
                 .clickable { viewModel.openColumnActionSheet(columnWithCards.column) }
-                .padding(vertical = Spacing.s),
+                .padding(start = Spacing.s, top = Spacing.m, bottom = Spacing.s),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {

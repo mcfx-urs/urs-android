@@ -16,6 +16,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Work time: tapping an entry opens it directly, the Delete button moved below Save in the edit screen and the long-press Edit/Delete sheet is gone (#130)
 - Fuel statistics: the monthly list is grouped under year headings and shows the month name instead of the number (#131)
 - Breadcrumbs: the map controls button moved from the top right to the bottom right (#132)
+- Kanban: column titles have more space from the top and left edge (#134)
 
 ## [1.12.0] - 2026-10-18
 
