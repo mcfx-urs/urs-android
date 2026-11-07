@@ -35,6 +35,7 @@ import androidx.compose.material.icons.filled.Window
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
@@ -123,12 +124,11 @@ val defaultChoreColor: String = choreColorPalette.first()
 val defaultChoreIcon: String = trackerIconToken(choreMaterialIcons.keys.first())
 
 /**
- * Perceptual-luminance-based black/white text pick for an arbitrary
- * background color — port of `urs-web`'s `readableTextColor()`
- * (`src/lib/color.ts`), kept in sync with the same formula/threshold so a
- * tag reads the same way on both clients (mcfx-urs/urs-android#103).
+ * Black/white text pick for an arbitrary background color: black when the
+ * relative luminance (linearized sRGB) is above 0.179, the point where black
+ * and white text have equal contrast. Same formula and threshold as
+ * `urs-web`'s `readableTextColor()` (`src/lib/color.ts`) so a tag reads the
+ * same way on both clients (mcfx-urs/urs-android#103).
  */
-fun readableTextColor(background: Color): Color {
-    val luminance = 0.299f * background.red + 0.587f * background.green + 0.114f * background.blue
-    return if (luminance > 0.6f) Color.Black else Color.White
-}
+fun readableTextColor(background: Color): Color =
+    if (background.luminance() > 0.179f) Color.Black else Color.White

@@ -8,4 +8,4 @@ internal val JournalErrorColor = Color(0xFFD64545)
 private val DarkContent = Color(0xFF12160F)
 
 /** Text/icon color with the better contrast on [background], independent of the app theme. */
-fun readableOn(background: Color): Color = if (background.luminance() > 0.4f) DarkContent else LightContent
+fun readableOn(background: Color): Color = if (background.luminance() > 0.2f) DarkContent else LightContent
