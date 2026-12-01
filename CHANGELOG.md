@@ -5,6 +5,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.13.0] - 2026-12-01
+
 ### Added
 
 - Watch relay: a reminder memo (`x-audio-kind: reminder`) is uploaded to the backend after it is stored as a voice note; the answer to the watch carries the reminder time and text or the failure reason, the created note gets its alarm at once, and an unreachable backend queues the upload for the sync (#122)

@@ -5,6 +5,26 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.13.0] - 2026-12-01
+
+### Added
+
+- Watch relay: a reminder memo (`x-audio-kind: reminder`) is uploaded to the backend after it is stored as a voice note; the answer to the watch carries the reminder time and text or the failure reason, the created note gets its alarm at once, and an unreachable backend queues the upload for the sync (#122)
+- Reminders: a title, a date and a time with quick picks; overdue reminders on top, finished ones collapsed; an exact alarm per open reminder (re-armed after a reboot and after every pull) alerts with Done, +10 min and Later… (5, 10, 15, 30 or 60 minutes); the Reminders screen asks for the notification permission and shows a hint while notifications or exact alarms are not allowed (#126)
+- Body: measurement history for weight, body fat, muscle, water, bone mass, BMI and pulse, filled from a photo of the scale display that is read on the device (#128)
+- Breadcrumbs: track line width setting with a fixed width or a variable width that gets thinner the longer the visible route is; the contrasting outline follows the line width (#127)
+
+### Changed
+
+- Journal, tags and stores: text on a colored background switches to dark text on mid-bright colors such as #cc9900 and #669900
+- Work time: the entry list shows the weekday name after the date (#129)
+- Work time: tapping an entry opens it directly, the Delete button moved below Save in the edit screen and the long-press Edit/Delete sheet is gone (#130)
+- Fuel statistics: the monthly list is grouped under year headings and shows the month name instead of the number (#131)
+- Breadcrumbs: the map controls button moved from the top right to the bottom right (#132)
+- Kanban: column titles have more space from the top and left edge (#134)
+- Settings → Tags: tags are listed per feature (Notes, Kanban, Assets, Stores) and can be recolored, renamed and deleted; tag suggestions in notes and Kanban cards only offer tags of their own feature (#135)
+- Shopping list: an item can have a store, shown as a colored chip on its tile; stores are picked or created in the item editor and managed in Settings → Tags (#133)
+
 ## [1.12.0] - 2026-10-18
 
 ### Changed
