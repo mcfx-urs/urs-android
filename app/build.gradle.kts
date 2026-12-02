@@ -77,8 +77,8 @@ android {
         applicationId = "ch.mcfx.urs"
         minSdk = 34
         targetSdk = 37
-        versionCode = 43
-        versionName = "1.13.0"
+        versionCode = 44
+        versionName = "1.14.0"
         buildConfigField(
             "String",
             "BUILD_TIME",
