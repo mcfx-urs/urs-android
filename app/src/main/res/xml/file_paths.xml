@@ -8,4 +8,6 @@
     <files-path name="audio-notes" path="audio-notes/" />
     <!-- Scale display photos for body measurements (mcfx-urs/urs-android#128): written by the camera app, deleted after reading. -->
     <cache-path name="body-photos" path="body-photos/" />
+    <!-- Reference photos for the image generator (mcfx-urs/urs-android#138): written by the camera app, deleted after loading. -->
+    <cache-path name="image-gen-photos" path="image-gen-photos/" />
 </paths>

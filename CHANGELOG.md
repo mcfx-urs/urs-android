@@ -5,6 +5,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- Image generator: home screen tile for all users, calls the OpenAI API with a personal API key stored encrypted in Settings, optional reference images from gallery or camera, model list loaded from the API, defaults for model, size, quality and background in Settings (#138)
+
 ## [1.13.0] - 2026-12-01
 
 ### Added

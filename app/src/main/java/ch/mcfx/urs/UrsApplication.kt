@@ -13,6 +13,8 @@ import ch.mcfx.urs.auth.AuthTokenStore
 import ch.mcfx.urs.auth.BiometricGate
 import ch.mcfx.urs.chores.ChoreOrderStore
 import ch.mcfx.urs.kanban.KanbanViewModeStore
+import ch.mcfx.urs.imagegen.ImageGenSettingsStore
+import ch.mcfx.urs.imagegen.OpenAiImageClient
 import ch.mcfx.urs.data.AssetRepository
 import ch.mcfx.urs.data.BodyMeasurementRepository
 import ch.mcfx.urs.data.UserReminderRepository
@@ -27,7 +29,6 @@ import ch.mcfx.urs.data.CatalogRepository
 import ch.mcfx.urs.data.ChoreRepository
 import ch.mcfx.urs.data.FuelRepository
 import ch.mcfx.urs.data.DefaultVehicleStore
-import ch.mcfx.urs.data.ImageGenRepository
 import ch.mcfx.urs.data.InventoryRepository
 import ch.mcfx.urs.data.KanbanRepository
 import ch.mcfx.urs.data.LocationHistoryRepository
@@ -279,7 +280,7 @@ class AppContainer(context: Context) {
         .retryOnConnectionFailure(false)
         .build()
 
-    // AI image generation () is synchronous and can legitimately run
+    // Catalog image generation is synchronous and can legitimately run
     // well past every other endpoint's default 10s read timeout. Without
     // this, OkHttp gives up and closes the connection first, which
     // urs-backend then sees as its request context being canceled (not a
@@ -292,7 +293,7 @@ class AppContainer(context: Context) {
     private val longRunningEndpointTimeout = Interceptor { chain ->
         val request = chain.request()
         val path = request.url.encodedPath
-        if (path.endsWith("/catalog-image/generate") || path.endsWith("/image/generate") || path.endsWith("/voice-memo")) {
+        if (path.endsWith("/catalog-image/generate") || path.endsWith("/voice-memo")) {
             chain.withReadTimeout(230, TimeUnit.SECONDS).proceed(request)
         } else {
             chain.proceed(request)
@@ -460,7 +461,8 @@ class AppContainer(context: Context) {
         cursorStore = pullCursorStore,
     )
     val userRepository = UserRepository(retrofit.create(UrsApi::class.java), authTokenStore, defaultVehicleStore)
-    val imageGenRepository = ImageGenRepository(retrofit.create(UrsApi::class.java))
+    val imageGenSettingsStore = ImageGenSettingsStore(appContext)
+    val openAiImageClient = OpenAiImageClient()
     val locationHistoryRepository = LocationHistoryRepository(
         api = ursApi,
         locationHistoryDao = database.locationHistoryDao(),

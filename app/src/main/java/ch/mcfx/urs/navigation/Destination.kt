@@ -45,5 +45,6 @@ enum class Destination(
     ASSETS(AssetsRoutes.LIST, R.string.nav_assets, isAvailable = true),
     BODY(BodyRoutes.LIST, R.string.nav_body, isAvailable = true),
     REMINDERS(RemindersRoutes.LIST, R.string.nav_reminders, isAvailable = true),
+    IMAGE_GENERATOR("image-generator", R.string.nav_image_generator, isAvailable = true),
     SETTINGS(SettingsRoutes.HUB, R.string.nav_settings, isAvailable = true),
 }

@@ -21,11 +21,11 @@ private val SETTINGS_TILES = listOf(
     SettingsTile(SettingsRoutes.ACCOUNT, R.string.settings_tile_account, Icons.Filled.AccountCircle),
     SettingsTile(SettingsRoutes.GENERAL, R.string.settings_tile_general, Icons.Filled.Tune),
     SettingsTile(SettingsRoutes.DEFAULT_VEHICLE, R.string.settings_tile_default_vehicle, Icons.Filled.DirectionsCar),
+    SettingsTile(SettingsRoutes.IMAGE_GENERATOR, R.string.settings_tile_image_generator, Icons.Filled.AutoAwesome),
 )
 
 // Super-user-only tiles, appended after the shared ones when isSuperUser.
 private val SUPERUSER_TILES = listOf(
-    SettingsTile(SettingsRoutes.IMAGE_GENERATOR, R.string.settings_tile_image_generator, Icons.Filled.AutoAwesome),
     SettingsTile(SettingsRoutes.ADMIN, R.string.settings_tile_admin, Icons.Filled.AdminPanelSettings),
 )
 

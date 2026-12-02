@@ -92,8 +92,9 @@ import ch.mcfx.urs.settings.AccountSettingsScreen
 import ch.mcfx.urs.settings.AdminScreen
 import ch.mcfx.urs.settings.DefaultVehicleSettingsScreen
 import ch.mcfx.urs.settings.GeneralSettingsScreen
-import ch.mcfx.urs.settings.ImageGeneratorScreen
 import ch.mcfx.urs.settings.ImageReviewScreen
+import ch.mcfx.urs.imagegen.ImageGenSettingsScreen
+import ch.mcfx.urs.imagegen.ImageGeneratorScreen
 import ch.mcfx.urs.settings.LanguageSettingsScreen
 import ch.mcfx.urs.settings.LocationCaptureLogScreen
 import ch.mcfx.urs.settings.LocationHistorySettingsScreen
@@ -541,6 +542,9 @@ fun AppNavigation(onNavControllerReady: (NavHostController) -> Unit = {}) {
                         val measurementId = backStackEntry.arguments?.getLong("measurementId") ?: return@composable
                         BodyEditScreen(measurementId = measurementId, onDone = { navController.popBackStack() })
                     }
+                    composable(Destination.IMAGE_GENERATOR.route) {
+                        ImageGeneratorScreen(onOpenSettings = { navController.navigate(SettingsRoutes.IMAGE_GENERATOR) })
+                    }
                     composable(Destination.REMINDERS.route) {
                         RemindersScreen(
                             onAdd = { navController.navigate(RemindersRoutes.ADD) },
@@ -620,7 +624,7 @@ fun AppNavigation(onNavControllerReady: (NavHostController) -> Unit = {}) {
                     composable(SettingsRoutes.TAGS) { TagsSettingsScreen() }
                     composable(SettingsRoutes.ADMIN) { AdminScreen() }
                     composable(SettingsRoutes.IMAGE_REVIEW) { ImageReviewScreen() }
-                    composable(SettingsRoutes.IMAGE_GENERATOR) { ImageGeneratorScreen() }
+                    composable(SettingsRoutes.IMAGE_GENERATOR) { ImageGenSettingsScreen() }
                 }
             }
         }

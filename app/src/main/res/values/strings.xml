@@ -36,6 +36,7 @@
     <string name="nav_kanban">Kanban Board</string>
     <string name="nav_body">Body</string>
     <string name="nav_reminders">Reminders</string>
+    <string name="nav_image_generator">Image Generator</string>
     <string name="reminders_empty">No reminders yet. Tap + to add one.</string>
     <string name="reminders_done_header">Done (%1$d)</string>
     <string name="reminders_permission_missing">Reminders cannot alert you without these permissions.</string>
@@ -931,8 +932,19 @@
     <string name="admin_log_level_failed">Could not change the log level. Please try again.</string>
     <string name="settings_tile_image_generator">Image Generator</string>
     <string name="image_generator_title">Image Generator</string>
-    <string name="image_generator_description">Generates an image from a free-text prompt via gpt-image. Nothing is stored on the server; save a result to your gallery to keep it.</string>
+    <string name="image_generator_description">Generates an image from a free-text prompt, optionally based on your own photos. Uses your OpenAI API key; save a result to your gallery to keep it.</string>
     <string name="image_generator_prompt_label">Prompt</string>
+    <string name="image_generator_model_label">Model</string>
+    <string name="image_generator_models_failed">Couldn\'t load the model list.</string>
+    <string name="image_generator_references_label">Reference images (optional)</string>
+    <string name="image_generator_reference_gallery">Gallery</string>
+    <string name="image_generator_reference_camera">Camera</string>
+    <string name="image_generator_reference_remove">Remove reference image</string>
+    <string name="image_generator_camera_permission_denied">Camera permission denied.</string>
+    <string name="image_generator_no_key">Add your OpenAI API key in Settings to use the image generator.</string>
+    <string name="image_generator_open_settings">Open settings</string>
+    <string name="image_generator_key_rejected">The API key was rejected. Check it in Settings.</string>
+    <string name="image_generator_failed_with">Generation failed: %1$s</string>
     <string name="image_generator_size_label">Size</string>
     <string name="image_generator_quality_label">Quality</string>
     <string name="image_generator_background_label">Background</string>
@@ -945,6 +957,14 @@
     <string name="image_generator_save_failed">Couldn\'t save the image.</string>
     <string name="image_generator_share">Share</string>
     <string name="image_generator_delete">Delete</string>
+    <string name="image_gen_settings_key_title">OpenAI API key</string>
+    <string name="image_gen_settings_key_description">Your own key; requests and costs run on your OpenAI account. Stored encrypted on this device only.</string>
+    <string name="image_gen_settings_key_stored">A key is stored.</string>
+    <string name="image_gen_settings_key_label">API key</string>
+    <string name="image_gen_settings_key_replace_label">New API key</string>
+    <string name="image_gen_settings_key_save">Save key</string>
+    <string name="image_gen_settings_key_remove">Remove key</string>
+    <string name="image_gen_settings_defaults_title">Defaults</string>
 
     <string name="kanban_boards_empty">No boards yet</string>
     <string name="kanban_board_add">New board</string>
