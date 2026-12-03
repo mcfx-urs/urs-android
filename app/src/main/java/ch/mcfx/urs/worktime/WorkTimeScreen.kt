@@ -183,14 +183,14 @@ private fun MonthContent(
 
     // Complements MonthYearPicker's dropdowns (GitHub issue #6) rather than
     // replacing them — same year bound as its own yearOptions
-    // (currentYear downTo currentYear - 3) so a swipe can never reach a
+    // (currentYear + 1 downTo currentYear - 3) so a swipe can never reach a
     // month the dropdowns themselves wouldn't offer. Discrete switch, no
     // drag-follows-finger animation: this list's own content is already
     // fully re-derived per selected month (entries/summary), so there's no
     // single scrollable "next month" content to visually drag in — a
     // HorizontalPager would need to pre-build neighboring pages for that.
     val minYear = today.year - 3
-    val maxYear = today.year
+    val maxYear = today.year + 1
     val density = LocalDensity.current
     var dragAccumulatorPx by remember { mutableStateOf(0f) }
 
@@ -253,7 +253,7 @@ private fun MonthContent(
 @Composable
 private fun MonthYearPicker(selectedYear: Int, selectedMonth: Int, onSelect: (year: Int, month: Int) -> Unit) {
     val currentYear = LocalDate.now().year
-    val yearOptions = remember(currentYear) { (currentYear downTo currentYear - 3).toList() }
+    val yearOptions = remember(currentYear) { (currentYear + 1 downTo currentYear - 3).toList() }
     val monthOptions = remember { (1..12).toList() }
 
     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
