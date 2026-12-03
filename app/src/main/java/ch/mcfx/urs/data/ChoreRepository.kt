@@ -466,19 +466,26 @@ class ChoreRepository(
     }
 
     /**
-     * The active (non-archived) chore types the watch menu is built from: a
-     * best-effort [refreshFromBackend] first so a type created, renamed or
-     * archived on another device shows up, then the local cache — which
-     * still answers when offline. Each pair is (publicId, name); the
+     * The active (non-archived) chore types the watch menu is built from,
+     * grouped by domain in the app's domain order, types by name. Reads the
+     * local cache only; the regular pulls keep it current. Domains without
+     * an active type are left out. Each type pair is (publicId, name); the
      * publicId is what [logEvent] and the watch relay's chore-event
      * endpoint expect.
      */
-    suspend fun listActiveTypesForWatch(): List<Pair<String, String>> {
-        refreshFromBackend()
-        return observeTypes().first()
-            .filter { it.archivedAtMillis == null }
-            .sortedBy { it.name.lowercase() }
-            .map { it.publicId to it.name }
+    suspend fun listActiveTypesByDomainForWatch(): List<WatchChoreDomain> {
+        val typesByDomain = observeTypes().first()
+            .filter { it.archivedAtMillis == null && it.domainId != null }
+            .groupBy { it.domainId }
+        return observeDomains().first().mapNotNull { domain ->
+            typesByDomain[domain.publicId]?.let { types ->
+                WatchChoreDomain(
+                    domainId = domain.publicId,
+                    name = domain.name,
+                    types = types.sortedBy { it.name.lowercase() }.map { it.publicId to it.name },
+                )
+            }
+        }
     }
 
     private fun currentUserId(): String = tokenStore.currentUserId.orEmpty()
@@ -489,6 +496,9 @@ class ChoreRepository(
         const val EVENT_CURSOR_KEY = "ChoreEvent"
     }
 }
+
+/** One domain of the watch's chore menu, see [ChoreRepository.listActiveTypesByDomainForWatch]. */
+data class WatchChoreDomain(val domainId: String, val name: String, val types: List<Pair<String, String>>)
 
 // The backend serializes DATETIME columns as "yyyy-MM-dd HH:mm:ss".
 private val trackerArchivedAtFormat = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")

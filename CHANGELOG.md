@@ -9,6 +9,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - Work time: hourly wage, employment percent, daily target hours and wage rates are a dated history in Settings → Account → Employment conditions; every day is calculated with the conditions valid on its date, and a month that spans a wage change shows one base wage line per hourly wage (#137)
 - Work time: the month picker and the month swipe reach the next year
+- Watch relay: the chore menu is answered from the phone's database, grouped by domain, with a version for `304` answers; beer fills answer without waiting for the sync; beer fills and chore events take the tap time and an idempotency key (#139)
+
+### Fixed
+
+- Journal entries logged from the watch get an end time 30 minutes after the start (#136)
 
 ## [1.14.0] - 2026-12-02
 

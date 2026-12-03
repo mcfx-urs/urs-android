@@ -17,7 +17,12 @@ import ch.mcfx.urs.beer.BeerStats
 import ch.mcfx.urs.data.VoiceMemoResult
 import ch.mcfx.urs.notifications.NotificationChannels
 import fi.iki.elonen.NanoHTTPD
+import java.security.MessageDigest
+import java.time.Instant
 import java.time.LocalDateTime
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
@@ -46,6 +51,14 @@ private const val AUDIO_KIND_HEADER = "x-audio-kind"
 private const val AUDIO_KIND_REMINDER = "reminder"
 private const val VOLUME_PARAM = "volume"
 private const val TYPE_ID_PARAM = "typeId"
+// Time of the tap on the watch (epoch millis) and the watch's idempotency
+// key; both optional, so a queued entry sent later keeps its real time and
+// a resent one is logged once.
+private const val AT_PARAM = "at"
+private const val ID_PARAM = "id"
+private const val MAX_ID_LENGTH = 128
+private const val VERSION_PARAM = "version"
+private val TIME_FORMAT = DateTimeFormatter.ofPattern("HH:mm")
 // A chunk's base64 body is ~32 KB (the watch slices 24 KB raw per chunk) —
 // this is a per-request cap, not the note length limit.
 private const val AUDIO_NOTE_CHUNK_MAX_BYTES = 64 * 1024
@@ -74,24 +87,40 @@ class WatchRelayService : Service() {
         super.onCreate()
         startForegroundWithNotification()
         val container = (application as UrsApplication).container
+        val idempotency = WatchRelayIdempotencyStore(applicationContext)
         server = RelayHttpServer(
-            onBeerFill = { volumeMl ->
-                container.beerRepository.logBeer(volumeMl, LocalDateTime.now().format(BeerStats.DATE_FORMAT))
-                container.syncManager.syncNow()
+            // Answers once the outbox row is written; the sync runs in the background.
+            onBeerFill = { volumeMl, at, key ->
+                idempotency.runOnce(key?.let { "beer:$it" }) {
+                    container.beerRepository.logBeer(volumeMl, at.format(BeerStats.DATE_FORMAT))
+                    container.applicationScope.launch { container.syncManager.syncNow() }
+                }
             },
-            onChoreEvent = { typeId ->
-                val now = LocalDateTime.now()
-                container.choreRepository.logEvent(
-                    typeId = typeId,
-                    occurredOn = now.toLocalDate().toString(),
-                    occurredAt = "%02d:%02d".format(now.hour, now.minute / 15 * 15),
-                    note = null,
-                    source = "watch",
-                )
+            // Start rounded down to 15 minutes, end 30 minutes later (the
+            // editor's default for a new entry), on the next day past midnight.
+            onChoreEvent = { typeId, at, key ->
+                idempotency.runOnce(key?.let { "chore:$it" }) {
+                    val start = at.withMinute(at.minute / 15 * 15).withSecond(0).withNano(0)
+                    val end = start.plusMinutes(30)
+                    container.choreRepository.logEvent(
+                        typeId = typeId,
+                        occurredOn = start.toLocalDate().toString(),
+                        occurredAt = start.format(TIME_FORMAT),
+                        note = null,
+                        source = "watch",
+                        occurredOnEnd = end.toLocalDate().toString().takeIf { end.toLocalDate() != start.toLocalDate() },
+                        occurredAtEnd = end.format(TIME_FORMAT),
+                    )
+                }
             },
             onListChoreTypes = {
-                container.choreRepository.listActiveTypesForWatch()
-                    .map { (typeId, name) -> WatchChoreType(typeId = typeId, name = name) }
+                container.choreRepository.listActiveTypesByDomainForWatch().map { domain ->
+                    WatchChoreDomainJson(
+                        domainId = domain.domainId,
+                        name = domain.name,
+                        types = domain.types.map { (typeId, name) -> WatchChoreType(typeId = typeId, name = name) },
+                    )
+                }
             },
             // Convert the watch recorder's raw output to a standard Ogg-Opus
             // file, store it, and record the row. A conversion failure throws,
@@ -187,6 +216,21 @@ private fun VoiceMemoResult.toWatchResponse() = when (this) {
 @Serializable
 private data class WatchChoreType(val typeId: String, val name: String)
 
+/** One domain of the watch's chore menu with its active types. */
+@Serializable
+private data class WatchChoreDomainJson(val domainId: String, val name: String, val types: List<WatchChoreType>)
+
+/**
+ * The answer of [CHORE_TYPES_PATH]. [version] is a hash of [domains]; a
+ * request carrying the same `?version=` gets `304` without a body.
+ */
+@Serializable
+private data class WatchChoreMenu(val version: String, val domains: List<WatchChoreDomainJson>)
+
+private fun menuVersion(domainsJson: String): String =
+    MessageDigest.getInstance("SHA-256").digest(domainsJson.toByteArray())
+        .take(8).joinToString("") { "%02x".format(it) }
+
 /**
  * Bound to `127.0.0.1` only — reachable from any app on the same phone (not
  * just the Zepp App), not from the network. [TOKEN_HEADER] is the only
@@ -199,9 +243,9 @@ private data class WatchChoreType(val typeId: String, val name: String)
  * exactly this response.
  */
 private class RelayHttpServer(
-    private val onBeerFill: suspend (volumeMl: Int) -> Unit,
-    private val onChoreEvent: suspend (typeId: String) -> Unit,
-    private val onListChoreTypes: suspend () -> List<WatchChoreType>,
+    private val onBeerFill: suspend (volumeMl: Int, at: LocalDateTime, key: String?) -> Unit,
+    private val onChoreEvent: suspend (typeId: String, at: LocalDateTime, key: String?) -> Unit,
+    private val onListChoreTypes: suspend () -> List<WatchChoreDomainJson>,
     private val onAudioNote: suspend (bytes: ByteArray, recordedAtMillis: Long?, isReminder: Boolean) -> VoiceMemoResult?,
 ) : NanoHTTPD("127.0.0.1", RELAY_PORT) {
 
@@ -226,11 +270,16 @@ private class RelayHttpServer(
             return newFixedLengthResponse(Response.Status.UNAUTHORIZED, MIME_PLAINTEXT, "unauthorized")
         }
 
-        // Read-only: the watch fetches the chore-type list to build its menu.
+        // Read-only: the watch fetches the chore menu, answered from the local database.
         if (isChoreTypesGet) {
             return runBlocking {
                 try {
-                    val body = json.encodeToString(onListChoreTypes())
+                    val domains = onListChoreTypes()
+                    val version = menuVersion(json.encodeToString(domains))
+                    if (session.parameters[VERSION_PARAM]?.firstOrNull() == version) {
+                        return@runBlocking newFixedLengthResponse(Response.Status.NOT_MODIFIED, MIME_PLAINTEXT, "")
+                    }
+                    val body = json.encodeToString(WatchChoreMenu(version, domains))
                     newFixedLengthResponse(Response.Status.OK, "application/json", body)
                 } catch (e: Exception) {
                     android.util.Log.w("WatchRelay", "$CHORE_TYPES_PATH failed", e)
@@ -245,14 +294,20 @@ private class RelayHttpServer(
                 if (volumeMl == null || volumeMl <= 0) {
                     return newFixedLengthResponse(Response.Status.BAD_REQUEST, MIME_PLAINTEXT, "invalid volume")
                 }
-                { onBeerFill(volumeMl) }
+                val at = tapTime(session) ?: return badTapParams()
+                val key = (idempotencyKey(session) ?: return badTapParams()).ifEmpty { null }
+                val run: suspend () -> Unit = { onBeerFill(volumeMl, at, key) }
+                run
             }
             CHORE_EVENT_PATH -> {
                 val typeId = session.parameters[TYPE_ID_PARAM]?.firstOrNull()?.trim()
                 if (typeId.isNullOrEmpty()) {
                     return newFixedLengthResponse(Response.Status.BAD_REQUEST, MIME_PLAINTEXT, "invalid typeId")
                 }
-                { onChoreEvent(typeId) }
+                val at = tapTime(session) ?: return badTapParams()
+                val key = (idempotencyKey(session) ?: return badTapParams()).ifEmpty { null }
+                val run: suspend () -> Unit = { onChoreEvent(typeId, at, key) }
+                run
             }
             AUDIO_NOTE_CHUNK_PATH -> {
                 val uploadId = session.headers[UPLOAD_ID_HEADER]?.trim()
@@ -312,6 +367,22 @@ private class RelayHttpServer(
             }
         }
     }
+
+    /** The tap time from `at` (epoch millis), the current time without it, null if invalid. */
+    private fun tapTime(session: IHTTPSession): LocalDateTime? {
+        val raw = session.parameters[AT_PARAM]?.firstOrNull() ?: return LocalDateTime.now()
+        val millis = raw.toLongOrNull()?.takeIf { it > 0 } ?: return null
+        return Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()).toLocalDateTime()
+    }
+
+    /** The idempotency key from `id`, empty without it, null if invalid. */
+    private fun idempotencyKey(session: IHTTPSession): String? {
+        val raw = session.parameters[ID_PARAM]?.firstOrNull()?.trim() ?: return ""
+        return raw.takeIf { it.isNotEmpty() && it.length <= MAX_ID_LENGTH }
+    }
+
+    private fun badTapParams(): Response =
+        newFixedLengthResponse(Response.Status.BAD_REQUEST, MIME_PLAINTEXT, "invalid at or id")
 
     // NanoHTTPD 2.3.1 leaves session.inputStream positioned exactly at the
     // body start (mark/reset in decodeHeader), so reading Content-Length raw
