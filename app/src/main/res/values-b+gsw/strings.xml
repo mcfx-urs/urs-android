@@ -113,7 +113,10 @@
     <string name="worktime_settings_employment_percent_hint">(zsbp 40 = 2 days/week)</string>
     <string name="worktime_settings_target_hours_label">Tages Soll</string>
     <string name="worktime_settings_hourly_wage_label">Stundelohn</string>
-    <string name="worktime_settings_saved">gspeicheret</string>
+    <string name="employment_conditions_title">Astellig</string>
+    <string name="employment_conditions_add">Änderig hinzuefüege</string>
+    <string name="employment_conditions_valid_from">Gültig ab</string>
+    <string name="employment_conditions_row_title">Ab %1$s</string>
 
     <string name="notifications_title">benachrichtigunge</string>
     <string name="notifications_description">erinnerige und alarm bruched berechtigunge. Notification access shows the alert itself; exact-alarm access makes sure a scheduled reminder fires at the exact time you set, not sometime nearby.</string>

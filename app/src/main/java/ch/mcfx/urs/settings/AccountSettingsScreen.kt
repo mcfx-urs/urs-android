@@ -53,15 +53,13 @@ private val FormErrorColor = Color(0xFFD64545)
  * to create the gating Keystore key and to prove it works right now,
  * rather than just flipping a flag and finding out at the next app open.
  *
- * Also hosts the former standalone Work Settings screen (employment %,
- * target hours, hourly wage) as a second section below the account info —
- * merged in as part of the Settings restructure (About/Account/General).
+ * Also links to the work time employment conditions (#137) below the
+ * account info.
  */
 @Composable
 fun AccountSettingsScreen(
-    onNavigateToWageRules: () -> Unit = {},
+    onNavigateToEmploymentConditions: () -> Unit = {},
     viewModel: AccountSettingsViewModel = viewModel(factory = AccountSettingsViewModel.Factory),
-    workTimeViewModel: WorkTimeSettingsViewModel = viewModel(factory = WorkTimeSettingsViewModel.Factory),
     changePasswordViewModel: ChangePasswordViewModel = viewModel(factory = ChangePasswordViewModel.Factory),
 ) {
     val context = LocalContext.current
@@ -77,12 +75,6 @@ fun AccountSettingsScreen(
     // is @Composable-only, that lambda isn't.
     val biometricPromptTitle = stringResource(R.string.biometric_prompt_title)
     val cancelLabel = stringResource(R.string.cancel)
-
-    val targetHours by workTimeViewModel.targetHours.collectAsStateWithLifecycle()
-    val employmentPercent by workTimeViewModel.employmentPercent.collectAsStateWithLifecycle()
-    val hourlyWage by workTimeViewModel.hourlyWage.collectAsStateWithLifecycle()
-    val justSaved by workTimeViewModel.justSaved.collectAsStateWithLifecycle()
-    val saveFailed by workTimeViewModel.saveFailed.collectAsStateWithLifecycle()
 
     Column(
         modifier = Modifier.ursFormScrollPadding(),
@@ -148,52 +140,11 @@ fun AccountSettingsScreen(
 
         UrsText(stringResource(R.string.settings_tile_work_time), style = UrsTheme.typography.cardTitle)
 
-        UrsTextField(
-            value = employmentPercent,
-            onValueChange = workTimeViewModel::setEmploymentPercent,
-            label = stringResource(R.string.worktime_settings_employment_percent_label),
-            supportingText = stringResource(R.string.worktime_settings_employment_percent_hint),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-        )
-
-        UrsTextField(
-            value = targetHours,
-            onValueChange = workTimeViewModel::setTargetHours,
-            label = stringResource(R.string.worktime_settings_target_hours_label),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-        )
-
-        UrsTextField(
-            value = hourlyWage,
-            onValueChange = workTimeViewModel::setHourlyWage,
-            label = stringResource(R.string.worktime_settings_hourly_wage_label),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-        )
-
-        UrsButton(
-            text = stringResource(R.string.save),
-            onClick = workTimeViewModel::save,
-            modifier = Modifier.fillMaxWidth(),
-        )
-
         UrsOutlinedButton(
-            text = stringResource(R.string.worktime_settings_wage_rules_link),
-            onClick = onNavigateToWageRules,
+            text = stringResource(R.string.employment_conditions_title),
+            onClick = onNavigateToEmploymentConditions,
             modifier = Modifier.fillMaxWidth(),
         )
-
-        if (justSaved) {
-            UrsText(stringResource(R.string.worktime_settings_saved), color = UrsTheme.colors.onSurfaceMuted)
-        }
-        if (saveFailed) {
-            UrsText(stringResource(R.string.error_save), color = FormErrorColor)
-        }
 
         UrsOutlinedButton(
             text = stringResource(R.string.account_log_out),

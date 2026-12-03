@@ -29,6 +29,8 @@ import ch.mcfx.urs.data.CatalogRepository
 import ch.mcfx.urs.data.ChoreRepository
 import ch.mcfx.urs.data.FuelRepository
 import ch.mcfx.urs.data.DefaultVehicleStore
+import ch.mcfx.urs.data.EmploymentConditionRepository
+import ch.mcfx.urs.data.EmploymentConditionStore
 import ch.mcfx.urs.data.InventoryRepository
 import ch.mcfx.urs.data.KanbanRepository
 import ch.mcfx.urs.data.LocationHistoryRepository
@@ -38,7 +40,6 @@ import ch.mcfx.urs.data.ShoppingListRepository
 import ch.mcfx.urs.data.TagRepository
 import ch.mcfx.urs.data.VehicleRepository
 import ch.mcfx.urs.data.UserRepository
-import ch.mcfx.urs.data.WorkSettingsStore
 import ch.mcfx.urs.data.WorkTimeRepository
 import ch.mcfx.urs.data.local.AppDatabase
 import ch.mcfx.urs.home.HomeLayoutStore
@@ -318,7 +319,7 @@ class AppContainer(context: Context) {
 
     private val ursApi = retrofit.create(UrsApi::class.java)
 
-    val workSettingsStore = WorkSettingsStore(context)
+    val employmentConditionStore = EmploymentConditionStore(context)
     val defaultVehicleStore = DefaultVehicleStore(context)
     val choreOrderStore = ChoreOrderStore(context)
     val kanbanViewModeStore = KanbanViewModeStore(context)
@@ -326,7 +327,7 @@ class AppContainer(context: Context) {
     val pullCursorStore = PullCursorStore(context)
 
     val authRepository = AuthRepository(
-        ursApi, authTokenStore, database, wireGuardManager, workSettingsStore, defaultVehicleStore, choreOrderStore,
+        ursApi, authTokenStore, database, wireGuardManager, employmentConditionStore, defaultVehicleStore, choreOrderStore,
         kanbanViewModeStore, pullCursorStore,
     )
 
@@ -460,7 +461,9 @@ class AppContainer(context: Context) {
         tokenStore = authTokenStore,
         cursorStore = pullCursorStore,
     )
-    val userRepository = UserRepository(retrofit.create(UrsApi::class.java), authTokenStore, defaultVehicleStore)
+    val userRepository = UserRepository(retrofit.create(UrsApi::class.java), defaultVehicleStore)
+    val employmentConditionRepository =
+        EmploymentConditionRepository(retrofit.create(UrsApi::class.java), authTokenStore, employmentConditionStore)
     val imageGenSettingsStore = ImageGenSettingsStore(appContext)
     val openAiImageClient = OpenAiImageClient()
     val locationHistoryRepository = LocationHistoryRepository(

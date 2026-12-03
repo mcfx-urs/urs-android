@@ -32,7 +32,9 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import ch.mcfx.urs.R
+import ch.mcfx.urs.data.EmploymentCondition
 import ch.mcfx.urs.data.computeTotals
+import ch.mcfx.urs.data.conditionOn
 import ch.mcfx.urs.data.dailyHoursWorked
 import ch.mcfx.urs.ui.components.UrsBottomSheet
 import ch.mcfx.urs.ui.components.UrsButton
@@ -62,7 +64,7 @@ fun WorkTimeAddScreen(
     val showForm by viewModel.showForm.collectAsStateWithLifecycle()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val pendingDeleteEntryId by viewModel.pendingDeleteEntryId.collectAsStateWithLifecycle()
-    val userDefaultTargetHours = (uiState as? WorkTimeUiState.Data)?.userDefaultTargetHours
+    val conditions = (uiState as? WorkTimeUiState.Data)?.conditions.orEmpty()
 
     LaunchedEffect(Unit) { if (entryId != null) viewModel.openFormForEdit(entryId) else viewModel.openForm() }
 
@@ -77,7 +79,7 @@ fun WorkTimeAddScreen(
 
     Box(modifier = Modifier.fillMaxSize()) {
         if (showForm) {
-            EntryForm(form = formState, userDefaultTargetHours = userDefaultTargetHours, viewModel = viewModel)
+            EntryForm(form = formState, conditions = conditions, viewModel = viewModel)
         } else {
             UrsProgressIndicator(Modifier.align(Alignment.Center))
         }
@@ -91,7 +93,7 @@ fun WorkTimeAddScreen(
 }
 
 @Composable
-private fun EntryForm(form: WorkTimeFormState, userDefaultTargetHours: String?, viewModel: WorkTimeViewModel) {
+private fun EntryForm(form: WorkTimeFormState, conditions: List<EmploymentCondition>, viewModel: WorkTimeViewModel) {
     val focusManager = LocalFocusManager.current
     // "Next" on every field's IME action, instead of the default tick/done —
     // one shared instance since the behavior (move to the next field) is
@@ -259,7 +261,7 @@ private fun EntryForm(form: WorkTimeFormState, userDefaultTargetHours: String?, 
         // instead of a saved entity. Hidden until both times parse as a full
         // "HH:mm" (dailyHoursWorked returns null otherwise) rather than
         // showing a partial/misleading number while typing.
-        val totals = remember(form.workStart, form.workEnd, form.paidBreak, form.breaks, form.targetDailyHours, userDefaultTargetHours) {
+        val totals = remember(form.date, form.workStart, form.workEnd, form.paidBreak, form.breaks, form.targetDailyHours, conditions) {
             computeTotals(
                 dailyHoursWorked(
                     workStart = "${form.workStart}:00",
@@ -268,7 +270,7 @@ private fun EntryForm(form: WorkTimeFormState, userDefaultTargetHours: String?, 
                     breaks = form.breaks.map { "${it.startTime}:00" to "${it.endTime}:00" },
                 ),
                 form.targetDailyHours,
-                userDefaultTargetHours,
+                conditions.conditionOn(form.date)?.dailyTargetHours,
             )
         }
         totals.dailyTotalHours?.let { dailyTotal ->

@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import ch.mcfx.urs.R
+import ch.mcfx.urs.data.EmploymentCondition
 import ch.mcfx.urs.data.MonthlySummary
 import ch.mcfx.urs.data.WageBreakdown
 import ch.mcfx.urs.data.WageLineItem
@@ -106,8 +107,8 @@ fun WorkTimeScreen(
                 onSelectMonth = viewModel::selectMonth,
                 onEditOverride = viewModel::openOverrideSheet,
                 onEditEntry = onEditEntry,
-                onShowWageBreakdown = { breakdown, hourlyWage, actualHours ->
-                    wageBreakdownRequest = WageBreakdownRequest(breakdown, hourlyWage, actualHours)
+                onShowWageBreakdown = { breakdown ->
+                    wageBreakdownRequest = WageBreakdownRequest(breakdown)
                 },
             )
         }
@@ -146,12 +147,12 @@ fun WorkTimeScreen(
 
     wageBreakdownRequest?.let { request ->
         UrsBottomSheet(onDismissRequest = { wageBreakdownRequest = null }) {
-            WageBreakdownSheet(breakdown = request.breakdown, hourlyWage = request.hourlyWage, actualHours = request.actualHours)
+            WageBreakdownSheet(breakdown = request.breakdown)
         }
     }
 }
 
-private data class WageBreakdownRequest(val breakdown: WageBreakdown, val hourlyWage: String, val actualHours: Float)
+private data class WageBreakdownRequest(val breakdown: WageBreakdown)
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -162,7 +163,7 @@ private fun MonthContent(
     onSelectMonth: (year: Int, month: Int) -> Unit,
     onEditOverride: () -> Unit,
     onEditEntry: (Long) -> Unit,
-    onShowWageBreakdown: (breakdown: WageBreakdown, hourlyWage: String, actualHours: Float) -> Unit,
+    onShowWageBreakdown: (breakdown: WageBreakdown) -> Unit,
 ) {
     val monthPrefix = "%04d-%02d".format(selectedYear, selectedMonth)
     val monthEntries = state.entries.filter { it.entry.date.startsWith(monthPrefix) }
@@ -174,10 +175,7 @@ private fun MonthContent(
         entries = state.entries,
         year = selectedYear,
         month = selectedMonth,
-        employmentPercent = state.employmentPercent,
-        targetHoursPerDay = state.userDefaultTargetHours,
-        hourlyWage = state.hourlyWage,
-        wageRules = state.wageRules,
+        conditions = state.conditions,
         overrideDaysWorked = override,
         bvgAmountForMonth = bvgForMonth,
         isCurrentMonth = isCurrentMonth,
@@ -229,7 +227,7 @@ private fun MonthContent(
                     summary = summary,
                     onEditOverride = onEditOverride,
                     onShowWageBreakdown = {
-                        summary.wageBreakdown?.let { onShowWageBreakdown(it, state.hourlyWage, summary.actualHours) }
+                        summary.wageBreakdown?.let { onShowWageBreakdown(it) }
                     },
                 )
             }
@@ -246,7 +244,7 @@ private fun MonthContent(
             }
         } else {
             items(monthEntries, key = { it.entry.id }) { entryWithBreaks ->
-                EntryCard(entryWithBreaks, state.userDefaultTargetHours, onClick = { onEditEntry(entryWithBreaks.entry.id) })
+                EntryCard(entryWithBreaks, state.conditions, onClick = { onEditEntry(entryWithBreaks.entry.id) })
             }
         }
     }
@@ -448,8 +446,8 @@ private fun MonthOverrideSheet(
 }
 
 @Composable
-private fun EntryCard(entryWithBreaks: WorkTimeEntryWithBreaks, userDefaultTargetHours: String, onClick: () -> Unit) {
-    val totals = entryWithBreaks.computeTotals(userDefaultTargetHours)
+private fun EntryCard(entryWithBreaks: WorkTimeEntryWithBreaks, conditions: List<EmploymentCondition>, onClick: () -> Unit) {
+    val totals = entryWithBreaks.computeTotals(conditions)
 
     UrsCard(
         radius = Radius.row,
@@ -533,18 +531,24 @@ private fun SyncStatusPill(status: SyncStatus) {
 }
 
 @Composable
-private fun WageBreakdownSheet(breakdown: WageBreakdown, hourlyWage: String, actualHours: Float) {
+private fun WageBreakdownSheet(breakdown: WageBreakdown) {
     Column(
         modifier = Modifier.padding(horizontal = Spacing.l).padding(bottom = Spacing.l),
         verticalArrangement = Arrangement.spacedBy(Spacing.s),
     ) {
         UrsText(stringResource(R.string.worktime_wage_breakdown_title), style = UrsTheme.typography.cardTitle)
 
-        WageBreakdownRow(
-            label = stringResource(R.string.worktime_wage_breakdown_base_wage),
-            detail = stringResource(R.string.worktime_wage_breakdown_base_wage_detail, formatHours(actualHours), hourlyWage),
-            amount = breakdown.baseWage,
-        )
+        breakdown.baseWageLines.forEach { line ->
+            WageBreakdownRow(
+                label = stringResource(R.string.worktime_wage_breakdown_base_wage),
+                detail = stringResource(
+                    R.string.worktime_wage_breakdown_base_wage_detail,
+                    formatHours(line.hours),
+                    formatHours(line.hourlyWage),
+                ),
+                amount = line.amount,
+            )
+        }
         if (breakdown.mealAllowanceDays > 0) {
             WageBreakdownRow(
                 label = stringResource(R.string.worktime_wage_breakdown_meal_allowance, breakdown.mealAllowanceDays),

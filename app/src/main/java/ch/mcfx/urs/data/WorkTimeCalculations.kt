@@ -37,23 +37,15 @@ private fun WorkTimeEntryWithBreaks.dailyHoursWorked(): Float? =
  */
 data class WorkTimeTotals(val dailyTotalHours: Float?, val overUndertimeHours: Float?)
 
-fun computeTotals(dailyTotalHours: Float?, targetDailyHours: String, userDefaultTargetHours: String?): WorkTimeTotals {
+/** [defaultTargetHours] is the daily target of the employment condition valid on the entry's date; the entry's own target wins. */
+fun computeTotals(dailyTotalHours: Float?, targetDailyHours: String, defaultTargetHours: String?): WorkTimeTotals {
     dailyTotalHours ?: return WorkTimeTotals(null, null)
-    val target = targetDailyHours.toFloatOrNull() ?: userDefaultTargetHours?.toFloatOrNull()
+    val target = targetDailyHours.toFloatOrNull() ?: defaultTargetHours?.toFloatOrNull()
     return WorkTimeTotals(dailyTotalHours, target?.let { dailyTotalHours - it })
 }
 
-fun WorkTimeEntryWithBreaks.computeTotals(userDefaultTargetHours: String?): WorkTimeTotals =
-    computeTotals(dailyHoursWorked(), entry.targetDailyHours, userDefaultTargetHours)
-
-/** Number of Monday–Friday calendar days in a given month — the exact "how many days could theoretically be worked" count. */
-fun possibleWeekdaysInMonth(year: Int, month: Int): Int {
-    val yearMonth = YearMonth.of(year, month)
-    return (1..yearMonth.lengthOfMonth()).count { day ->
-        val dayOfWeek = yearMonth.atDay(day).dayOfWeek
-        dayOfWeek != DayOfWeek.SATURDAY && dayOfWeek != DayOfWeek.SUNDAY
-    }
-}
+fun WorkTimeEntryWithBreaks.computeTotals(conditions: List<EmploymentCondition>): WorkTimeTotals =
+    computeTotals(dailyHoursWorked(), entry.targetDailyHours, conditions.conditionOn(entry.date)?.dailyTargetHours)
 
 data class MonthlySummary(
     val actualHours: Float,
@@ -117,7 +109,15 @@ data class WageLineItem(val type: WageLineItemType, val percent: Float?, val amo
 /** CHF meal allowance owed per calendar day a work-time entry flags via [ch.mcfx.urs.data.local.WorkTimeEntryEntity.mealAllowance]. */
 const val MealAllowancePerDay = 18f
 
+/** Hours worked at one hourly wage within the month; a month that spans a wage change has several. */
+data class BaseWageLine(val hours: Float, val hourlyWage: Float, val amount: Float)
+
+/** A part of the month worked under one employment condition. */
+data class WageSegment(val hours: Float, val hourlyWage: Float, val rules: WageRules)
+
 data class WageBreakdown(
+    /** One line per distinct hourly wage, in date order. */
+    val baseWageLines: List<BaseWageLine>,
     val baseWage: Float,
     val surcharges: List<WageLineItem>,
     val gross: Float,
@@ -146,37 +146,76 @@ private fun Float.roundToNearestFiveRappen(): Float = Math.round(this * 20f) / 2
  * amount (resolved and carried forward by [computeMonthlySummary]). Every
  * line is rounded to 5 Rappen and the totals are the sum of the rounded
  * lines, as on the official payslip.
+ *
+ * Each [WageSegment] is calculated with its own wage and rates and the
+ * lines of the same type are summed (#137). A line's percent is shown only
+ * when it is the same in every segment.
  */
-fun computeWage(baseWage: Float, rules: WageRules, mealAllowanceDays: Int = 0, bvgDeduction: Float = 0f): WageBreakdown {
-    fun surcharge(type: WageLineItemType, percent: String?, base: Float) =
+fun computeWage(segments: List<WageSegment>, mealAllowanceDays: Int = 0, bvgDeduction: Float = 0f): WageBreakdown {
+    fun line(type: WageLineItemType, percent: String?, base: Float) =
         WageLineItem(type, percent?.toFloatOrNull() ?: 0f, applyPercent(base, percent).roundToNearestFiveRappen())
 
-    val vacationPay = surcharge(WageLineItemType.VACATION_PAY, rules.vacationPaySurchargePercent, baseWage)
-    val holidayPay = surcharge(WageLineItemType.HOLIDAY_PAY, rules.holidaySurchargePercent, baseWage)
-    val beforeThirteenthMonth = baseWage + vacationPay.amount + holidayPay.amount
-    val thirteenthMonth = surcharge(WageLineItemType.THIRTEENTH_MONTH, rules.thirteenthMonthSurchargePercent, beforeThirteenthMonth)
-    val grossBeforeMealAllowance = beforeThirteenthMonth + thirteenthMonth.amount
+    class SegmentResult(val base: Float, val surcharges: List<WageLineItem>, val grossBeforeMealAllowance: Float, val deductions: List<WageLineItem>)
 
+    val results = segments.map { segment ->
+        val rules = segment.rules
+        val base = segment.hours * segment.hourlyWage
+        val vacationPay = line(WageLineItemType.VACATION_PAY, rules.vacationPaySurchargePercent, base)
+        val holidayPay = line(WageLineItemType.HOLIDAY_PAY, rules.holidaySurchargePercent, base)
+        val beforeThirteenthMonth = base + vacationPay.amount + holidayPay.amount
+        val thirteenthMonth = line(WageLineItemType.THIRTEENTH_MONTH, rules.thirteenthMonthSurchargePercent, beforeThirteenthMonth)
+        val grossBeforeMealAllowance = beforeThirteenthMonth + thirteenthMonth.amount
+        SegmentResult(
+            base = base,
+            surcharges = listOf(vacationPay, holidayPay, thirteenthMonth),
+            grossBeforeMealAllowance = grossBeforeMealAllowance,
+            deductions = listOf(
+                line(WageLineItemType.AHV_IV_EO, rules.ahvIvEoDeductionPercent, grossBeforeMealAllowance),
+                line(WageLineItemType.ALV, rules.alvDeductionPercent, grossBeforeMealAllowance),
+                line(WageLineItemType.SUVA_NBU, rules.suvaNbuDeductionPercent, grossBeforeMealAllowance),
+                line(WageLineItemType.KTG, rules.ktgDeductionPercent, grossBeforeMealAllowance),
+            ),
+        )
+    }
+
+    fun merge(type: WageLineItemType, items: List<WageLineItem>): WageLineItem {
+        val ofType = items.filter { it.type == type }
+        val percent = ofType.map { it.percent }.distinct().singleOrNull()
+        return WageLineItem(type, percent, ofType.sumOf { it.amount.toDouble() }.toFloat())
+    }
+
+    val allSurcharges = results.flatMap { it.surcharges }
+    val allDeductions = results.flatMap { it.deductions }
+    val surcharges = listOf(WageLineItemType.VACATION_PAY, WageLineItemType.HOLIDAY_PAY, WageLineItemType.THIRTEENTH_MONTH)
+        .map { merge(it, allSurcharges) }
+
+    val baseWage = results.sumOf { it.base.toDouble() }.toFloat()
+    val grossBeforeMealAllowance = results.sumOf { it.grossBeforeMealAllowance.toDouble() }.toFloat()
     val mealAllowanceAmount = mealAllowanceDays * MealAllowancePerDay
     val gross = grossBeforeMealAllowance + mealAllowanceAmount
 
-    fun deduction(type: WageLineItemType, percent: String?) =
-        WageLineItem(type, percent?.toFloatOrNull() ?: 0f, applyPercent(grossBeforeMealAllowance, percent).roundToNearestFiveRappen())
-
-    val ahv = deduction(WageLineItemType.AHV_IV_EO, rules.ahvIvEoDeductionPercent)
-    val alv = deduction(WageLineItemType.ALV, rules.alvDeductionPercent)
-    val suva = deduction(WageLineItemType.SUVA_NBU, rules.suvaNbuDeductionPercent)
     val bvg = WageLineItem(WageLineItemType.BVG, percent = null, amount = bvgDeduction.roundToNearestFiveRappen())
-    val ktg = deduction(WageLineItemType.KTG, rules.ktgDeductionPercent)
-
     // Order matches the official payslip: AHV/IV/EO, ALV, SUVA/NBU, BVG, KTG.
-    val deductions = listOf(ahv, alv, suva, bvg, ktg)
+    val deductions = listOf(
+        merge(WageLineItemType.AHV_IV_EO, allDeductions),
+        merge(WageLineItemType.ALV, allDeductions),
+        merge(WageLineItemType.SUVA_NBU, allDeductions),
+        bvg,
+        merge(WageLineItemType.KTG, allDeductions),
+    )
     val totalDeductions = deductions.sumOf { it.amount.toDouble() }.toFloat()
     val net = (gross - totalDeductions).roundToNearestFiveRappen()
 
+    // Grouped by wage, not by segment: a change of rates alone adds no base wage line.
+    val baseWageLines = segments.groupBy { it.hourlyWage }.map { (wage, group) ->
+        val hours = group.sumOf { it.hours.toDouble() }.toFloat()
+        BaseWageLine(hours = hours, hourlyWage = wage, amount = hours * wage)
+    }
+
     return WageBreakdown(
+        baseWageLines = baseWageLines,
         baseWage = baseWage,
-        surcharges = listOf(vacationPay, holidayPay, thirteenthMonth),
+        surcharges = surcharges,
         gross = gross,
         deductions = deductions,
         totalDeductions = totalDeductions,
@@ -188,55 +227,70 @@ fun computeWage(baseWage: Float, rules: WageRules, mealAllowanceDays: Int = 0, b
 
 /**
  * Aggregates a calendar month's entries into two deliberately independent
- * measures:
+ * measures, each day counted with the [EmploymentCondition] valid on its
+ * date (#137):
  *
  * - **Plus/Minus** (`overUndertimeHours`) is self-referential: its Soll is
- *   `daysWorked * targetHoursPerDay`, where `daysWorked` is either the
- *   manual [overrideDaysWorked] or a raw count of entries that month.
- *   Answers "on the days I logged, did I hit my daily target?" — always
- *   meaningful, including for the currently active month, since it never
- *   expects hours for days that haven't happened yet (no "always behind
- *   mid-month" distortion).
+ *   the sum of the daily targets of the days worked. With a manual
+ *   [overrideDaysWorked], the Soll is that number of days times the average
+ *   daily target of the month's entries (the target valid at the end of the
+ *   month when there are no entries). Answers "on the days I logged, did I
+ *   hit my daily target?" — always meaningful, including for the currently
+ *   active month, since it never expects hours for days that haven't
+ *   happened yet (no "always behind mid-month" distortion).
  * - **percentOfContractSoll** answers a different question — "of my full
  *   month's contractual hour obligation, what fraction did I actually
- *   work?" — using the employment percentage against every weekday in the
- *   month (`possibleWeekdaysInMonth(year, month) * employmentPercent/100 *
- *   targetHoursPerDay`), entirely independent of daysWorked/the override.
+ *   work?" — summing `employmentPercent/100 * dailyTarget` over every
+ *   weekday of the month, entirely independent of daysWorked/the override.
  *   Only meaningful once a month has fully ended (its weekday count is
  *   otherwise the full month's, so it would always read as "behind" for
  *   the active month purely because the month isn't over yet) — callers
  *   pass [isCurrentMonth] and get `null` back for the active month.
+ *
+ * The wage is calculated per [WageSegment]: the month's entries grouped by
+ * the condition valid on their date.
  */
 fun computeMonthlySummary(
     entries: List<WorkTimeEntryWithBreaks>,
     year: Int,
     month: Int,
-    employmentPercent: String?,
-    targetHoursPerDay: String?,
-    hourlyWage: String?,
-    wageRules: WageRules,
+    /** Sorted by [EmploymentCondition.validFrom] ascending. */
+    conditions: List<EmploymentCondition>,
     overrideDaysWorked: String?,
     /** The month's BVG franc amount, already resolved by the caller from the carried-forward month overrides. */
     bvgAmountForMonth: String?,
     isCurrentMonth: Boolean,
 ): MonthlySummary {
+    val yearMonth = YearMonth.of(year, month)
     val monthPrefix = "%04d-%02d".format(year, month)
     val monthEntries = entries.filter { it.entry.date.startsWith(monthPrefix) }
     val actualHours = monthEntries.sumOf { (it.dailyHoursWorked() ?: 0f).toDouble() }.toFloat()
 
-    val dailyTarget = targetHoursPerDay?.toFloatOrNull()
-    val daysWorked = overrideDaysWorked?.toFloatOrNull() ?: monthEntries.size.toFloat()
-    val plusMinusSoll = dailyTarget?.let { daysWorked * it }
+    fun targetOn(date: String) = conditions.conditionOn(date)?.dailyTargetHours?.toFloatOrNull()
+
+    val entryTargets = monthEntries.map { targetOn(it.entry.date) }
+    val entriesTargetSum = if (entryTargets.any { it == null }) null else entryTargets.sumOf { it!!.toDouble() }.toFloat()
+    val override = overrideDaysWorked?.toFloatOrNull()
+    val plusMinusSoll = when {
+        override != null && monthEntries.isNotEmpty() -> entriesTargetSum?.let { override * it / monthEntries.size }
+        override != null -> targetOn(yearMonth.atEndOfMonth().toString())?.let { override * it }
+        monthEntries.isNotEmpty() -> entriesTargetSum
+        else -> targetOn(yearMonth.atEndOfMonth().toString())?.let { 0f }
+    }
 
     val percentOfContractSoll = if (isCurrentMonth) {
         null
     } else {
-        val percent = employmentPercent?.toFloatOrNull()
-        val contractSollHours = if (percent != null && dailyTarget != null) {
-            possibleWeekdaysInMonth(year, month) * (percent / 100f) * dailyTarget
-        } else {
-            null
-        }
+        val dailySoll = (1..yearMonth.lengthOfMonth())
+            .map { yearMonth.atDay(it) }
+            .filter { it.dayOfWeek != DayOfWeek.SATURDAY && it.dayOfWeek != DayOfWeek.SUNDAY }
+            .map { day ->
+                val condition = conditions.conditionOn(day.toString())
+                val percent = condition?.employmentPercent?.toFloatOrNull()
+                val target = condition?.dailyTargetHours?.toFloatOrNull()
+                if (percent != null && target != null) percent / 100f * target else null
+            }
+        val contractSollHours = if (dailySoll.isEmpty() || dailySoll.any { it == null }) null else dailySoll.sumOf { it!!.toDouble() }.toFloat()
         contractSollHours?.takeIf { it != 0f }?.let { actualHours / it * 100f }
     }
 
@@ -244,8 +298,8 @@ fun computeMonthlySummary(
     // shift logged as two entries the same day must not double the
     // allowance (GitHub issue #24).
     val mealAllowanceDays = monthEntries.filter { it.entry.mealAllowance }.map { it.entry.date }.distinct().size
-    val wage = hourlyWage?.toFloatOrNull()?.let {
-        computeWage(actualHours * it, wageRules, mealAllowanceDays, bvgAmountForMonth?.toFloatOrNull() ?: 0f)
+    val wage = wageSegments(monthEntries, conditions, monthStart = yearMonth.atDay(1).toString())?.let {
+        computeWage(it, mealAllowanceDays, bvgAmountForMonth?.toFloatOrNull() ?: 0f)
     }
 
     return MonthlySummary(
@@ -254,4 +308,30 @@ fun computeMonthlySummary(
         wageBreakdown = wage,
         percentOfContractSoll = percentOfContractSoll,
     )
+}
+
+/**
+ * The month's entries grouped by the condition valid on their date, in
+ * date order. Null (no wage shown) when there is no condition at all or a
+ * condition used by an entry has no hourly wage. A month without entries
+ * gives one zero-hour segment with the condition valid at its start.
+ */
+private fun wageSegments(
+    monthEntries: List<WorkTimeEntryWithBreaks>,
+    conditions: List<EmploymentCondition>,
+    monthStart: String,
+): List<WageSegment>? {
+    if (conditions.isEmpty()) return null
+    val byCondition = monthEntries
+        .sortedBy { it.entry.date }
+        .groupBy { conditions.conditionOn(it.entry.date)!! }
+    if (byCondition.isEmpty()) {
+        val condition = conditions.conditionOn(monthStart)!!
+        val wage = condition.hourlyWage.toFloatOrNull() ?: return null
+        return listOf(WageSegment(0f, wage, condition.wageRules))
+    }
+    return byCondition.map { (condition, group) ->
+        val wage = condition.hourlyWage.toFloatOrNull() ?: return null
+        WageSegment(group.sumOf { (it.dailyHoursWorked() ?: 0f).toDouble() }.toFloat(), wage, condition.wageRules)
+    }
 }

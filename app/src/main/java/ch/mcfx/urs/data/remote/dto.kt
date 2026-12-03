@@ -596,16 +596,6 @@ data class WorkTimeEntryPayload(
 data class UserDto(
     @SerialName("user_id") val id: String,
     @SerialName("user_name") val userName: String = "",
-    @SerialName("user_default_daily_target_hours") val defaultDailyTargetHours: String = "",
-    @SerialName("user_employment_percent") val employmentPercent: String = "",
-    @SerialName("user_hourly_wage") val hourlyWage: String = "",
-    @SerialName("user_vacation_pay_surcharge_percent") val vacationPaySurchargePercent: String = "",
-    @SerialName("user_holiday_surcharge_percent") val holidaySurchargePercent: String = "",
-    @SerialName("user_thirteenth_month_surcharge_percent") val thirteenthMonthSurchargePercent: String = "",
-    @SerialName("user_ahv_iv_eo_deduction_percent") val ahvIvEoDeductionPercent: String = "",
-    @SerialName("user_alv_deduction_percent") val alvDeductionPercent: String = "",
-    @SerialName("user_suva_nbu_deduction_percent") val suvaNbuDeductionPercent: String = "",
-    @SerialName("user_ktg_deduction_percent") val ktgDeductionPercent: String = "",
     @SerialName("user_default_vehicle_id") val defaultVehicleId: String = "",
 )
 
@@ -621,34 +611,44 @@ data class HouseholdUserDto(
 )
 
 @Serializable
-data class UserDefaultDailyTargetHoursPayload(
-    @SerialName("user_default_daily_target_hours") val defaultDailyTargetHours: String,
-)
-
-@Serializable
 data class UserDefaultVehiclePayload(
     @SerialName("user_default_vehicle_id") val defaultVehicleId: String,
 )
 
+// GET/POST/PUT/DELETE /api/v1/user/{id}/employment-conditions
+// (mcfx-urs/urs-backend#28). Unlike most DTOs here, the values are JSON
+// numbers or null, not strings. A row applies from [validFrom] until the
+// next row's [validFrom].
 @Serializable
-data class UserEmploymentPercentPayload(
-    @SerialName("user_employment_percent") val employmentPercent: String,
+data class EmploymentConditionDto(
+    @SerialName("employment_condition_id") val id: String,
+    @SerialName("employment_condition_valid_from") val validFrom: String,
+    @SerialName("employment_condition_hourly_wage") val hourlyWage: Double? = null,
+    @SerialName("employment_condition_employment_percent") val employmentPercent: Double? = null,
+    @SerialName("employment_condition_daily_target_hours") val dailyTargetHours: Double? = null,
+    @SerialName("employment_condition_vacation_pay_surcharge_percent") val vacationPaySurchargePercent: Double? = null,
+    @SerialName("employment_condition_holiday_surcharge_percent") val holidaySurchargePercent: Double? = null,
+    @SerialName("employment_condition_thirteenth_month_surcharge_percent") val thirteenthMonthSurchargePercent: Double? = null,
+    @SerialName("employment_condition_ahv_iv_eo_deduction_percent") val ahvIvEoDeductionPercent: Double? = null,
+    @SerialName("employment_condition_alv_deduction_percent") val alvDeductionPercent: Double? = null,
+    @SerialName("employment_condition_suva_nbu_deduction_percent") val suvaNbuDeductionPercent: Double? = null,
+    @SerialName("employment_condition_ktg_deduction_percent") val ktgDeductionPercent: Double? = null,
 )
 
+/** POST/PUT body; PUT replaces every value, so null clears a field. */
 @Serializable
-data class UserHourlyWagePayload(
-    @SerialName("user_hourly_wage") val hourlyWage: String,
-)
-
-@Serializable
-data class UserWageRulesPayload(
-    @SerialName("user_vacation_pay_surcharge_percent") val vacationPaySurchargePercent: String,
-    @SerialName("user_holiday_surcharge_percent") val holidaySurchargePercent: String,
-    @SerialName("user_thirteenth_month_surcharge_percent") val thirteenthMonthSurchargePercent: String,
-    @SerialName("user_ahv_iv_eo_deduction_percent") val ahvIvEoDeductionPercent: String,
-    @SerialName("user_alv_deduction_percent") val alvDeductionPercent: String,
-    @SerialName("user_suva_nbu_deduction_percent") val suvaNbuDeductionPercent: String,
-    @SerialName("user_ktg_deduction_percent") val ktgDeductionPercent: String,
+data class EmploymentConditionPayload(
+    @SerialName("employment_condition_valid_from") val validFrom: String,
+    @SerialName("employment_condition_hourly_wage") val hourlyWage: Double?,
+    @SerialName("employment_condition_employment_percent") val employmentPercent: Double?,
+    @SerialName("employment_condition_daily_target_hours") val dailyTargetHours: Double?,
+    @SerialName("employment_condition_vacation_pay_surcharge_percent") val vacationPaySurchargePercent: Double?,
+    @SerialName("employment_condition_holiday_surcharge_percent") val holidaySurchargePercent: Double?,
+    @SerialName("employment_condition_thirteenth_month_surcharge_percent") val thirteenthMonthSurchargePercent: Double?,
+    @SerialName("employment_condition_ahv_iv_eo_deduction_percent") val ahvIvEoDeductionPercent: Double?,
+    @SerialName("employment_condition_alv_deduction_percent") val alvDeductionPercent: Double?,
+    @SerialName("employment_condition_suva_nbu_deduction_percent") val suvaNbuDeductionPercent: Double?,
+    @SerialName("employment_condition_ktg_deduction_percent") val ktgDeductionPercent: Double?,
 )
 
 @Serializable

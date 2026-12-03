@@ -5,6 +5,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- Work time: hourly wage, employment percent, daily target hours and wage rates are a dated history in Settings → Account → Employment conditions; every day is calculated with the conditions valid on its date, and a month that spans a wage change shows one base wage line per hourly wage (#137)
+
 ## [1.14.0] - 2026-12-02
 
 ### Changed

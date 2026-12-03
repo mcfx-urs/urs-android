@@ -7,10 +7,8 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import ch.mcfx.urs.UrsApplication
-import ch.mcfx.urs.data.DefaultWageRules
-import ch.mcfx.urs.data.UserRepository
-import ch.mcfx.urs.data.WageRules
-import ch.mcfx.urs.data.WorkSettingsStore
+import ch.mcfx.urs.data.EmploymentCondition
+import ch.mcfx.urs.data.EmploymentConditionRepository
 import ch.mcfx.urs.data.WorkTimeRepository
 import ch.mcfx.urs.data.local.WorkTimeEntryWithBreaks
 import ch.mcfx.urs.data.local.WorkTimeMonthOverrideEntity
@@ -28,17 +26,13 @@ sealed interface WorkTimeUiState {
     data object Loading : WorkTimeUiState
     data class Data(
         val entries: List<WorkTimeEntryWithBreaks>,
-        val userDefaultTargetHours: String,
-        val employmentPercent: String,
-        val hourlyWage: String,
-        val wageRules: WageRules,
+        /** Sorted by valid-from ascending; see [ch.mcfx.urs.data.conditionOn]. */
+        val conditions: List<EmploymentCondition>,
         val monthOverrides: List<WorkTimeMonthOverrideEntity>,
     ) : WorkTimeUiState
 }
 
 private val breakDraftIds = AtomicLong()
-
-private val FallbackWageRules = DefaultWageRules
 
 // Form times are entered as "HH:mm" (no seconds picker in this simple text
 // form) and normalized to "HH:mm:ss" only at submit time, matching what the
@@ -71,8 +65,7 @@ data class WorkTimeFormState(
 
 class WorkTimeViewModel(
     private val repository: WorkTimeRepository,
-    private val userRepository: UserRepository,
-    private val workSettingsStore: WorkSettingsStore,
+    private val employmentConditionRepository: EmploymentConditionRepository,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow<WorkTimeUiState>(WorkTimeUiState.Loading)
@@ -100,31 +93,20 @@ class WorkTimeViewModel(
     private val _selectedMonth = MutableStateFlow(today.monthValue)
     val selectedMonth: StateFlow<Int> = _selectedMonth.asStateFlow()
 
-    // Not Room-backed like entries/overrides — a one-shot REST fetch (see
-    // UserRepository.getWorkSettings), so held as plain state here and
-    // merged into uiState via combine() below, same as those two Flows.
-    // Seeded from WorkSettingsStore's last-known-value cache (not null) so
-    // the wage summary already has real numbers on a cold start instead of
-    // computing from empty target hours / 0% deduction rates until the
-    // network fetch below resolves — see load()'s write-through.
-    private val _workSettings = MutableStateFlow(workSettingsStore.read())
-
     init {
-        // Entries/overrides are Room-backed Flows so the history screen has
+        // Entries/overrides are Room-backed Flows and the employment
+        // conditions a SharedPreferences cache, so the history screen has
         // something to show on a cold start with no connectivity — load()
-        // below only refreshes the caches (and work settings) opportunistically.
+        // below only refreshes them opportunistically.
         viewModelScope.launch {
             combine(
                 repository.observeEntries(),
                 repository.observeMonthOverrides(),
-                _workSettings,
-            ) { entries, overrides, settings ->
+                employmentConditionRepository.conditions,
+            ) { entries, overrides, conditions ->
                 WorkTimeUiState.Data(
                     entries = entries,
-                    userDefaultTargetHours = settings?.defaultDailyTargetHours ?: "",
-                    employmentPercent = settings?.employmentPercent ?: "",
-                    hourlyWage = settings?.hourlyWage ?: "",
-                    wageRules = settings?.wageRules ?: FallbackWageRules,
+                    conditions = conditions,
                     monthOverrides = overrides,
                 )
             }.collect { _uiState.value = it }
@@ -136,14 +118,12 @@ class WorkTimeViewModel(
         viewModelScope.launch { repository.refreshFromBackend() }
         viewModelScope.launch {
             try {
-                val settings = userRepository.getWorkSettings()
-                _workSettings.value = settings
-                workSettingsStore.write(settings)
+                employmentConditionRepository.refresh()
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
                 // Best-effort refresh — on failure, keep showing whatever
-                // was already cached/loaded rather than blanking it out.
+                // was already cached rather than blanking it out.
             }
         }
     }
@@ -328,7 +308,7 @@ class WorkTimeViewModel(
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 val app = this[APPLICATION_KEY] as UrsApplication
-                WorkTimeViewModel(app.container.workTimeRepository, app.container.userRepository, app.container.workSettingsStore)
+                WorkTimeViewModel(app.container.workTimeRepository, app.container.employmentConditionRepository)
             }
         }
     }

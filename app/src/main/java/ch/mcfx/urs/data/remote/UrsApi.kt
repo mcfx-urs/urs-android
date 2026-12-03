@@ -287,17 +287,21 @@ interface UrsApi {
     @PUT("api/v1/user/default-vehicle")
     suspend fun updateUserDefaultVehicle(@Body payload: UserDefaultVehiclePayload)
 
-    @PUT("api/v1/user/{id}/default-daily-target-hours")
-    suspend fun updateUserDefaultDailyTargetHours(@Path("id") id: String, @Body payload: UserDefaultDailyTargetHoursPayload)
+    @GET("api/v1/user/{id}/employment-conditions")
+    suspend fun getEmploymentConditions(@Path("id") id: String): List<EmploymentConditionDto>
 
-    @PUT("api/v1/user/{id}/employment-percent")
-    suspend fun updateUserEmploymentPercent(@Path("id") id: String, @Body payload: UserEmploymentPercentPayload)
+    @POST("api/v1/user/{id}/employment-conditions")
+    suspend fun createEmploymentCondition(@Path("id") id: String, @Body payload: EmploymentConditionPayload): EmploymentConditionDto
 
-    @PUT("api/v1/user/{id}/hourly-wage")
-    suspend fun updateUserHourlyWage(@Path("id") id: String, @Body payload: UserHourlyWagePayload)
+    @PUT("api/v1/user/{id}/employment-conditions/{conditionId}")
+    suspend fun updateEmploymentCondition(
+        @Path("id") id: String,
+        @Path("conditionId") conditionId: String,
+        @Body payload: EmploymentConditionPayload,
+    )
 
-    @PUT("api/v1/user/{id}/wage-rules")
-    suspend fun updateUserWageRules(@Path("id") id: String, @Body payload: UserWageRulesPayload)
+    @DELETE("api/v1/user/{id}/employment-conditions/{conditionId}")
+    suspend fun deleteEmploymentCondition(@Path("id") id: String, @Path("conditionId") conditionId: String)
 
     @GET("api/v1/work-time-month-override/{userId}")
     suspend fun getWorkTimeMonthOverrides(@Path("userId") userId: String): List<WorkTimeMonthOverrideDto>

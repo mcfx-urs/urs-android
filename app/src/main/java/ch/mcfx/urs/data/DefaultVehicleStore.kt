@@ -14,7 +14,7 @@ private const val KEY_DEFAULT_VEHICLE_ID = "default_vehicle_id"
  * fuel pickers/stats don't blank out on a cold start before
  * `GET /api/v1/getuser` resolves. Same plain-SharedPreferences +
  * observable-[StateFlow] shape as [ch.mcfx.urs.settings.ThemeSettingsStore];
- * [WorkSettingsStore] is the equivalent cache for the work-time settings.
+ * [EmploymentConditionStore] is the equivalent cache for the employment conditions.
  */
 class DefaultVehicleStore(context: Context) {
 

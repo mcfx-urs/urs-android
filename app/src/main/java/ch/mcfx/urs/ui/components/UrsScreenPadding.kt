@@ -38,7 +38,7 @@ fun ursScreenContentPadding(
  * scroll them into view. This exact fix was hand-copied into
  * WorkTimeAddScreen/FuelAddScreen/FuelPriceAddScreen/ServiceAddScreen/
  * VehicleAddScreen and then still missed on the next new form screen
- * (WageRulesSettingsScreen) — every scrollable form screen should use this
+ * (a settings form) — every scrollable form screen should use this
  * instead of reassembling the chain by hand.
  *
  * The insets padding deliberately wraps (comes before) `verticalScroll`

@@ -3,7 +3,7 @@ package ch.mcfx.urs.auth
 import ch.mcfx.urs.chores.ChoreOrderStore
 import ch.mcfx.urs.kanban.KanbanViewModeStore
 import ch.mcfx.urs.data.DefaultVehicleStore
-import ch.mcfx.urs.data.WorkSettingsStore
+import ch.mcfx.urs.data.EmploymentConditionStore
 import ch.mcfx.urs.data.local.AppDatabase
 import ch.mcfx.urs.data.remote.ChangePasswordPayload
 import ch.mcfx.urs.data.remote.LoginPayload
@@ -24,7 +24,7 @@ class AuthRepository(
     private val tokenStore: AuthTokenStore,
     private val database: AppDatabase,
     private val wireGuardManager: WireGuardManager,
-    private val workSettingsStore: WorkSettingsStore,
+    private val employmentConditionStore: EmploymentConditionStore,
     private val defaultVehicleStore: DefaultVehicleStore,
     private val choreOrderStore: ChoreOrderStore,
     private val kanbanViewModeStore: KanbanViewModeStore,
@@ -37,7 +37,7 @@ class AuthRepository(
 
     /**
      * Tears down any active VPN tunnel and wipes the local Room cache (plus
-     * the per-user caches that live outside Room: WorkSettingsStore and
+     * the per-user caches that live outside Room: EmploymentConditionStore and
      * DefaultVehicleStore) before clearing the token store — otherwise a previous user's
      * still-running tunnel, or their synced rows (lists, inventories, ...),
      * simply stay in place and, since neither carried a user identity
@@ -53,7 +53,7 @@ class AuthRepository(
         wireGuardManager.disconnect()
         withContext(Dispatchers.IO) { database.clearAllTables() }
         pullCursorStore.clearAll()
-        workSettingsStore.clear()
+        employmentConditionStore.clear()
         defaultVehicleStore.clear()
         choreOrderStore.clear()
         kanbanViewModeStore.clear()

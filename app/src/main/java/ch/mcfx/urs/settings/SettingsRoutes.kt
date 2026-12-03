@@ -11,7 +11,7 @@ object SettingsRoutes {
     const val VPN = "settings/vpn"
     const val NOTIFICATIONS = "settings/notifications"
     const val ACCOUNT = "settings/account"
-    const val WAGE_RULES = "settings/wage-rules"
+    const val EMPLOYMENT_CONDITIONS = "settings/employment-conditions"
     const val ABOUT = "settings/about"
     const val LOCATION_HISTORY = "settings/location-history"
     const val LOCATION_CAPTURE_LOG = "settings/location-capture-log"

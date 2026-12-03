@@ -91,6 +91,7 @@ import ch.mcfx.urs.settings.ChangelogScreen
 import ch.mcfx.urs.settings.AccountSettingsScreen
 import ch.mcfx.urs.settings.AdminScreen
 import ch.mcfx.urs.settings.DefaultVehicleSettingsScreen
+import ch.mcfx.urs.settings.EmploymentConditionsScreen
 import ch.mcfx.urs.settings.GeneralSettingsScreen
 import ch.mcfx.urs.settings.ImageReviewScreen
 import ch.mcfx.urs.imagegen.ImageGenSettingsScreen
@@ -105,7 +106,6 @@ import ch.mcfx.urs.settings.SettingsScreen
 import ch.mcfx.urs.settings.TagsSettingsScreen
 import ch.mcfx.urs.settings.ThemeSettingsScreen
 import ch.mcfx.urs.settings.VpnSettingsScreen
-import ch.mcfx.urs.settings.WageRulesSettingsScreen
 import ch.mcfx.urs.settings.WatchRelaySettingsScreen
 import ch.mcfx.urs.service.ServiceAddScreen
 import ch.mcfx.urs.service.ServiceRoutes
@@ -599,10 +599,10 @@ fun AppNavigation(onNavControllerReady: (NavHostController) -> Unit = {}) {
                     composable(SettingsRoutes.NOTIFICATIONS) { NotificationSettingsScreen() }
                     composable(SettingsRoutes.ACCOUNT) {
                         AccountSettingsScreen(
-                            onNavigateToWageRules = { navController.navigate(SettingsRoutes.WAGE_RULES) },
+                            onNavigateToEmploymentConditions = { navController.navigate(SettingsRoutes.EMPLOYMENT_CONDITIONS) },
                         )
                     }
-                    composable(SettingsRoutes.WAGE_RULES) { WageRulesSettingsScreen() }
+                    composable(SettingsRoutes.EMPLOYMENT_CONDITIONS) { EmploymentConditionsScreen() }
                     composable(SettingsRoutes.ABOUT) {
                         AboutScreen(
                             onOpenLocationCaptureLog = { navController.navigate(SettingsRoutes.LOCATION_CAPTURE_LOG) },
@@ -681,7 +681,7 @@ private val SETTINGS_ROUTE_LABELS = mapOf(
     SettingsRoutes.VPN to R.string.settings_tile_vpn,
     SettingsRoutes.NOTIFICATIONS to R.string.settings_tile_notifications,
     SettingsRoutes.ACCOUNT to R.string.settings_tile_account,
-    SettingsRoutes.WAGE_RULES to R.string.worktime_wage_rules_title,
+    SettingsRoutes.EMPLOYMENT_CONDITIONS to R.string.employment_conditions_title,
     SettingsRoutes.ABOUT to R.string.settings_tile_about,
     SettingsRoutes.LOCATION_HISTORY to R.string.settings_tile_location_history,
     SettingsRoutes.LOCATION_CAPTURE_LOG to R.string.about_location_capture_details_title,

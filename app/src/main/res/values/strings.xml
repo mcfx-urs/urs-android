@@ -351,13 +351,21 @@
 
     <string name="worktime_settings_employment_percent_label">Employment percentage</string>
     <string name="worktime_settings_employment_percent_hint">% of a full-time week (e.g. 40 = 2 days/week)</string>
-    <string name="worktime_settings_target_hours_label">Default daily target hours</string>
+    <string name="worktime_settings_target_hours_label">Daily target hours</string>
     <string name="worktime_settings_hourly_wage_label">Hourly wage</string>
-    <string name="worktime_settings_saved">Saved</string>
-    <string name="worktime_settings_wage_rules_link">Surcharges &amp; deductions</string>
+    <string name="employment_conditions_title">Employment conditions</string>
+    <string name="employment_conditions_description">Each change applies from its date until the next one. Work time and wage are calculated per day with the conditions valid on that day.</string>
+    <string name="employment_conditions_add">Add change</string>
+    <string name="employment_conditions_empty">No employment conditions yet.</string>
+    <string name="employment_conditions_valid_from">Valid from</string>
+    <string name="employment_conditions_row_title">From %1$s</string>
+    <string name="employment_conditions_row_summary">CHF %1$s/h · %2$s %% · %3$s h/day</string>
+    <string name="employment_conditions_delete_confirm_title">Delete this change?</string>
+    <string name="employment_conditions_delete_confirm_body">The days from its date are then calculated with the previous change.</string>
+    <string name="employment_conditions_error_duplicate">A change with this date already exists.</string>
+    <string name="employment_conditions_error_invalid">Enter a date and numbers only: percentages 0–100, daily target 0–24 h.</string>
 
     <string name="worktime_wage_rules_title">Surcharges &amp; deductions</string>
-    <string name="worktime_wage_rules_description">Configures how the monthly net wage is derived from the gross figure — each rate applies automatically to every month\'s summary. A rate of 0 disables that surcharge or deduction.</string>
     <string name="worktime_wage_rules_vacation_pay_label">Vacation pay surcharge % (Feriengeldanspruch)</string>
     <string name="worktime_wage_rules_holiday_label">Holiday compensation surcharge % (Feiertagsentschädigung)</string>
     <string name="worktime_wage_rules_thirteenth_month_label">13th-month salary surcharge % (13. Monatslohnanspruch)</string>
