@@ -1,5 +1,6 @@
 package ch.mcfx.urs.inventory
 
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
@@ -14,8 +15,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -23,19 +27,24 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import kotlinx.coroutines.delay
 import ch.mcfx.urs.R
 import ch.mcfx.urs.data.local.CatalogCategoryEntity
 import ch.mcfx.urs.data.local.CatalogProductEntity
+import ch.mcfx.urs.data.local.ListEntity
 import ch.mcfx.urs.data.local.SyncStatus
 import ch.mcfx.urs.ui.components.CatalogImagePicker
 import ch.mcfx.urs.ui.components.CloneFromScanSheet
@@ -43,20 +52,24 @@ import ch.mcfx.urs.ui.components.UrsBottomSheet
 import ch.mcfx.urs.ui.components.UrsButton
 import ch.mcfx.urs.ui.components.UrsCard
 import ch.mcfx.urs.ui.components.UrsCheckbox
+import ch.mcfx.urs.ui.components.UrsConfirmBar
 import ch.mcfx.urs.ui.components.UrsDropdownField
 import ch.mcfx.urs.ui.components.UrsFab
 import ch.mcfx.urs.ui.components.UrsIcon
+import ch.mcfx.urs.ui.components.UrsIconButton
 import ch.mcfx.urs.ui.components.UrsOutlinedButton
 import ch.mcfx.urs.ui.components.UrsProgressIndicator
 import ch.mcfx.urs.ui.components.UrsSquareTile
 import ch.mcfx.urs.ui.components.UrsText
 import ch.mcfx.urs.ui.components.UrsTextField
 import ch.mcfx.urs.ui.components.ursScreenContentPadding
+import ch.mcfx.urs.ui.icons.IconCatalog
 import ch.mcfx.urs.ui.theme.UrsTheme
 import ch.mcfx.urs.ui.tokens.Radius
 import ch.mcfx.urs.ui.tokens.Spacing
 
 private val FabIconStyle = TextStyle(fontSize = 28.sp)
+private const val ShoppingListFeedbackTimeoutMillis = 4000L
 
 @Composable
 fun ProductListScreen(
@@ -114,8 +127,13 @@ fun ProductListScreen(
     }
 
     if (showSettings) {
+        val shoppingLists by viewModel.shoppingLists.collectAsStateWithLifecycle()
         UrsBottomSheet(onDismissRequest = viewModel::closeSettings) {
-            ProductSettingsForm(form = settingsForm, viewModel = viewModel)
+            if (settingsForm.listPickerOpen) {
+                ShoppingListPicker(form = settingsForm, lists = shoppingLists, viewModel = viewModel)
+            } else {
+                ProductSettingsForm(form = settingsForm, viewModel = viewModel)
+            }
         }
     }
 
@@ -374,6 +392,18 @@ private fun ProductSettingsForm(form: ProductSettingsFormState, viewModel: Produ
                 modifier = Modifier.weight(1f),
             )
         }
+        UrsOutlinedButton(
+            text = stringResource(R.string.inventory_add_to_shopping_list),
+            onClick = viewModel::openListPicker,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        form.listFeedback?.let { feedback ->
+            ShoppingListFeedbackBar(
+                feedback = feedback,
+                onUndo = viewModel::undoShoppingListAdd,
+                onDismiss = viewModel::dismissShoppingListFeedback,
+            )
+        }
         UrsTextField(
             value = form.firstThreshold,
             onValueChange = viewModel::setFirstThreshold,
@@ -445,5 +475,97 @@ private fun ProductSettingsForm(form: ProductSettingsFormState, viewModel: Produ
             onClick = viewModel::deleteSettingsProduct,
             modifier = Modifier.fillMaxWidth(),
         )
+    }
+}
+
+@Composable
+private fun ShoppingListFeedbackBar(feedback: ShoppingListFeedback, onUndo: () -> Unit, onDismiss: () -> Unit) {
+    LaunchedEffect(feedback) {
+        delay(ShoppingListFeedbackTimeoutMillis)
+        onDismiss()
+    }
+    val message = when (feedback) {
+        is ShoppingListFeedback.Added ->
+            stringResource(R.string.inventory_shopping_list_added, feedback.productName, feedback.listName)
+        is ShoppingListFeedback.AlreadyOnList ->
+            stringResource(R.string.inventory_shopping_list_already, feedback.productName, feedback.listName)
+    }
+    UrsConfirmBar(message = message) {
+        if (feedback is ShoppingListFeedback.Added) {
+            UrsText(
+                stringResource(R.string.undo),
+                style = UrsTheme.typography.body,
+                color = UrsTheme.colors.accent,
+                modifier = Modifier.clickable(onClick = onUndo).padding(Spacing.s),
+            )
+        }
+    }
+}
+
+@Composable
+private fun ShoppingListPicker(form: ProductSettingsFormState, lists: List<ListEntity>, viewModel: ProductsViewModel) {
+    val tile = form.product ?: return
+    BackHandler(onBack = viewModel::closeListPicker)
+
+    Column(
+        modifier = Modifier.padding(horizontal = Spacing.xl).padding(bottom = Spacing.xxl),
+        verticalArrangement = Arrangement.spacedBy(Spacing.m),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            UrsText(
+                stringResource(R.string.inventory_shopping_list_picker_title, tile.name),
+                style = UrsTheme.typography.screenTitle,
+                modifier = Modifier.weight(1f),
+            )
+            UrsIconButton(
+                onClick = viewModel::closeListPicker,
+                contentDescription = stringResource(R.string.close),
+                imageVector = Icons.Filled.Close,
+            )
+        }
+
+        if (lists.isEmpty()) {
+            UrsText(
+                stringResource(R.string.shoppinglist_lists_empty),
+                style = UrsTheme.typography.body,
+                color = UrsTheme.colors.onSurfaceMuted,
+            )
+        } else {
+            Column(
+                modifier = Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(Spacing.s),
+            ) {
+                lists.forEach { list ->
+                    ShoppingListPickerRow(list = list, onClick = { viewModel.addToShoppingList(list) })
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ShoppingListPickerRow(list: ListEntity, onClick: () -> Unit) {
+    val iconRes = IconCatalog.drawableFor(list.iconId)
+    UrsCard(
+        radius = Radius.row,
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.m)) {
+            Box(modifier = Modifier.width(24.dp), contentAlignment = Alignment.Center) {
+                if (iconRes != null) {
+                    UrsIcon(
+                        painter = painterResource(iconRes),
+                        contentDescription = null,
+                        tint = UrsTheme.colors.accent,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+            }
+            UrsText(list.name, style = UrsTheme.typography.body)
+        }
     }
 }
