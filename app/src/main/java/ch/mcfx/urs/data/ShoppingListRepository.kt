@@ -80,6 +80,10 @@ class ShoppingListRepository(
 
     suspend fun getList(localId: Long): ListEntity? = listDao.getById(localId)
 
+    /** True if [catalogProductId] already has a row on [listId] (pending rows included). */
+    suspend fun isProductOnList(listId: String, catalogProductId: String): Boolean =
+        listItemDao.getByListId(listId).any { it.catalogProductId == catalogProductId }
+
     /**
      * Joined item view for one list's detail screen: [ListItemEntity] plus
      * the product/category names it's rendered with, resolved against the

@@ -5,6 +5,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- Inventory: the product sheet adds the product to a chosen shopping list, skipping lists it is already on, with Undo (#142)
+
 ## [1.15.0] - 2026-12-03
 
 ### Changed

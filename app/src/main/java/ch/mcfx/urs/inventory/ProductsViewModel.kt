@@ -12,10 +12,13 @@ import ch.mcfx.urs.data.CatalogRepository
 import ch.mcfx.urs.data.remote.BarcodeSuggestionDto
 import ch.mcfx.urs.ui.components.CloneDraftController
 import ch.mcfx.urs.data.InventoryRepository
+import ch.mcfx.urs.data.ShoppingListRepository
 import ch.mcfx.urs.data.alphabeticSortKey
 import ch.mcfx.urs.data.local.CatalogCategoryEntity
 import ch.mcfx.urs.data.local.CatalogProductEntity
 import ch.mcfx.urs.data.local.InventoryProductEntity
+import ch.mcfx.urs.data.local.ListEntity
+import ch.mcfx.urs.data.local.publicId
 import ch.mcfx.urs.data.remote.CatalogImageDto
 import ch.mcfx.urs.notifications.NotificationChannels
 import ch.mcfx.urs.notifications.ReminderScheduler
@@ -80,11 +83,25 @@ data class ProductSettingsFormState(
     val reminderThreshold: String = "",
     val error: String? = null,
     val submitting: Boolean = false,
+    // The sheet shows the shopping-list picker instead of the settings
+    // fields while true; the fields above keep their unsaved values.
+    val listPickerOpen: Boolean = false,
+    val listFeedback: ShoppingListFeedback? = null,
 )
+
+/** Result of adding the sheet's product to a shopping list, shown below the quantity buttons. */
+sealed interface ShoppingListFeedback {
+    val productName: String
+    val listName: String
+
+    data class Added(override val productName: String, override val listName: String, val itemLocalId: Long) : ShoppingListFeedback
+    data class AlreadyOnList(override val productName: String, override val listName: String) : ShoppingListFeedback
+}
 
 class ProductsViewModel(
     private val inventoryRepository: InventoryRepository,
     private val catalogRepository: CatalogRepository,
+    private val shoppingListRepository: ShoppingListRepository,
     private val inventoryId: String,
     private val inventoryName: String,
     private val reminderScheduler: ReminderScheduler,
@@ -147,6 +164,9 @@ class ProductsViewModel(
     // (mcfx-urs/urs-android#115) — same catalog-wide list Product
     // Management's own picker uses.
     val categories: StateFlow<List<CatalogCategoryEntity>> = catalogRepository.observeCategories()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    val shoppingLists: StateFlow<List<ListEntity>> = shoppingListRepository.observeLists()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     private var pendingCreateName: String? = null
@@ -396,6 +416,35 @@ class ProductsViewModel(
         _showSettings.value = false
     }
 
+    fun openListPicker() = _settingsForm.update { it.copy(listPickerOpen = true, listFeedback = null) }
+
+    fun closeListPicker() = _settingsForm.update { it.copy(listPickerOpen = false) }
+
+    /** Adds the sheet's product to [list] unless it is already on it, then returns to the settings view. */
+    fun addToShoppingList(list: ListEntity) {
+        val tile = _settingsForm.value.product ?: return
+        _settingsForm.update { it.copy(listPickerOpen = false) }
+        viewModelScope.launch {
+            val listId = list.publicId
+            val catalogProductId = tile.product.catalogProductId
+            val feedback = if (shoppingListRepository.isProductOnList(listId, catalogProductId)) {
+                ShoppingListFeedback.AlreadyOnList(tile.name, list.name)
+            } else {
+                val localId = shoppingListRepository.addExistingProduct(listId, catalogProductId, note = null)
+                ShoppingListFeedback.Added(tile.name, list.name, localId)
+            }
+            _settingsForm.update { if (it.product?.product?.id == tile.product.id) it.copy(listFeedback = feedback) else it }
+        }
+    }
+
+    fun undoShoppingListAdd() {
+        val added = _settingsForm.value.listFeedback as? ShoppingListFeedback.Added ?: return
+        _settingsForm.update { it.copy(listFeedback = null) }
+        viewModelScope.launch { shoppingListRepository.deleteItem(added.itemLocalId) }
+    }
+
+    fun dismissShoppingListFeedback() = _settingsForm.update { it.copy(listFeedback = null) }
+
     fun setSettingsQuantity(value: String) =
         _settingsForm.update { it.copy(quantity = value.filter(Char::isDigit), error = null) }
 
@@ -510,6 +559,7 @@ class ProductsViewModel(
                 ProductsViewModel(
                     app.container.inventoryRepository,
                     app.container.catalogRepository,
+                    app.container.shoppingListRepository,
                     inventoryId,
                     inventoryName,
                     app.container.reminderScheduler,

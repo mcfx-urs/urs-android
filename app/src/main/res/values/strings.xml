@@ -750,6 +750,10 @@
     <string name="inventory_settings_quantity_plus_one">+1</string>
     <string name="inventory_settings_quantity_minus_seven">-7</string>
     <string name="inventory_settings_quantity_plus_seven">+7</string>
+    <string name="inventory_add_to_shopping_list">Add to shopping list</string>
+    <string name="inventory_shopping_list_picker_title">Add %1$s to</string>
+    <string name="inventory_shopping_list_added">%1$s added to %2$s</string>
+    <string name="inventory_shopping_list_already">%1$s is already on %2$s</string>
     <string name="inventory_settings_first_threshold">First warning at or below</string>
     <string name="inventory_settings_second_threshold">Second warning at or below</string>
     <string name="inventory_settings_reminder_enable">Daily low-stock reminder</string>
