@@ -354,8 +354,8 @@ class AppContainer(context: Context) {
         kanbanColumnDao = database.kanbanColumnDao(),
         kanbanCardDao = database.kanbanCardDao(),
         kanbanChecklistItemDao = database.kanbanChecklistItemDao(),
-        assetDao = database.assetDao(),
-        assetComponentDao = database.assetComponentDao(),
+        assetItemDao = database.assetItemDao(),
+        assetSetDao = database.assetSetDao(),
         assetCommentDao = database.assetCommentDao(),
         bodyMeasurementDao = database.bodyMeasurementDao(),
         userReminderDao = database.userReminderDao(),
@@ -536,8 +536,8 @@ class AppContainer(context: Context) {
     )
     val assetRepository = AssetRepository(
         api = ursApi,
-        assetDao = database.assetDao(),
-        componentDao = database.assetComponentDao(),
+        itemDao = database.assetItemDao(),
+        setDao = database.assetSetDao(),
         commentDao = database.assetCommentDao(),
         outboxDao = database.outboxDao(),
         syncManager = syncManager,

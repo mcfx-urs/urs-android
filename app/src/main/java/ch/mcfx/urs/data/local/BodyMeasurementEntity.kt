@@ -5,7 +5,7 @@ import androidx.room.PrimaryKey
 
 /**
  * Local, always-available mirror of one body scale reading
- * (mcfx-urs/urs-android#128) — same offline-first shape as [AssetEntity].
+ * (mcfx-urs/urs-android#128) — same offline-first shape as [AssetItemEntity].
  * Every value is optional: a reading may lack some of them.
  */
 @Entity(tableName = "body_measurement")

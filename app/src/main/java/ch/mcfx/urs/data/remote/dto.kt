@@ -1087,96 +1087,73 @@ data class KanbanChecklistItemCreatePayload(@SerialName("card_id") val cardId: S
 @Serializable
 data class KanbanChecklistItemUpdatePayload(val text: String, val done: Boolean)
 
-// --- Assets (mcfx-urs/urs-android#89) ---
+// --- Assets (mcfx-urs/urs-android#141) ---
 
-// Assets' own per-user tag pool entry — deliberately separate from the
-// shared Notes/Kanban TagDto (mcfx-urs/urs-backend#11), no color.
+// A tag of the asset pool as carried by an item; colors come from GET /tags?domain=asset.
 @Serializable
 data class AssetTagDto(val name: String)
 
 @Serializable
-data class AssetComponentDto(
-    @SerialName("asset_component_id") val id: String = "",
-    @SerialName("asset_component_description") val description: String,
-    @SerialName("asset_component_manufacturer") val manufacturer: String = "",
-    @SerialName("asset_component_price") val price: String,
-    @SerialName("asset_component_purchase_date") val purchaseDate: String,
-    @SerialName("asset_component_dealer") val dealer: String = "",
-)
-
-@Serializable
 data class AssetCommentDto(
-    @SerialName("asset_comment_id") val id: String = "",
-    @SerialName("asset_comment_text") val text: String,
-    @SerialName("asset_comment_date") val date: String,
+    @SerialName("comment_id") val id: String = "",
+    @SerialName("comment_text") val text: String,
+    @SerialName("comment_date") val date: String,
 )
 
 @Serializable
-data class AssetDto(
-    @SerialName("asset_id") val id: String,
-    @SerialName("asset_user_id") val userId: String = "",
-    @SerialName("asset_name") val name: String,
-    @SerialName("asset_category") val category: String,
-    @SerialName("asset_location") val location: String = "",
-    @SerialName("asset_status") val status: String = "active",
-    @SerialName("asset_total_value") val totalValue: String = "0.00",
-    val components: List<AssetComponentDto> = emptyList(),
+data class AssetItemDto(
+    @SerialName("asset_item_id") val id: String,
+    @SerialName("asset_item_set_id") val setId: String? = null,
+    @SerialName("asset_item_brand") val brand: String = "",
+    @SerialName("asset_item_model") val model: String = "",
+    @SerialName("asset_item_description") val description: String = "",
+    @SerialName("asset_item_price") val price: String? = null,
+    @SerialName("asset_item_purchase_date") val purchaseDate: String? = null,
+    @SerialName("asset_item_dealer") val dealer: String = "",
+    @SerialName("asset_item_category") val category: String,
+    @SerialName("asset_item_location") val location: String = "",
+    @SerialName("asset_item_status") val status: String = "active",
+    @SerialName("asset_item_status_date") val statusDate: String = "",
     val comments: List<AssetCommentDto> = emptyList(),
     val tags: List<AssetTagDto> = emptyList(),
-    @SerialName("created_at") val created: String = "",
-    @SerialName("updated_at") val updated: String = "",
 )
 
-// Creating an asset accepts its initial components inline in the same
-// request — see OutboxAssetPayload's doc comment.
 @Serializable
-data class AssetCreatePayload(
-    @SerialName("asset_name") val name: String,
-    @SerialName("asset_category") val category: String,
-    @SerialName("asset_location") val location: String = "",
-    val components: List<AssetComponentDto> = emptyList(),
+data class AssetSetDto(
+    @SerialName("asset_set_id") val id: String,
+    @SerialName("asset_set_name") val name: String,
+    @SerialName("asset_set_description") val description: String = "",
+    val comments: List<AssetCommentDto> = emptyList(),
+)
+
+// Create and update body of an item; empty strings clear the optional fields.
+@Serializable
+data class AssetItemPayload(
+    @SerialName("asset_item_set_id") val setId: String = "",
+    @SerialName("asset_item_brand") val brand: String = "",
+    @SerialName("asset_item_model") val model: String = "",
+    @SerialName("asset_item_description") val description: String = "",
+    @SerialName("asset_item_price") val price: String = "",
+    @SerialName("asset_item_purchase_date") val purchaseDate: String = "",
+    @SerialName("asset_item_dealer") val dealer: String = "",
+    @SerialName("asset_item_category") val category: String,
+    @SerialName("asset_item_location") val location: String = "",
+    @SerialName("asset_item_status") val status: String,
     val tags: List<String> = emptyList(),
 )
 
 @Serializable
-data class AssetUpdatePayload(
-    @SerialName("asset_name") val name: String,
-    @SerialName("asset_category") val category: String,
-    @SerialName("asset_location") val location: String = "",
-    @SerialName("asset_status") val status: String,
-    val tags: List<String> = emptyList(),
+data class AssetSetPayload(
+    @SerialName("asset_set_name") val name: String,
+    @SerialName("asset_set_description") val description: String = "",
 )
 
+// parent_id (the item or set id) is only read on create.
 @Serializable
-data class AssetComponentCreatePayload(
-    @SerialName("asset_id") val assetId: String,
-    @SerialName("asset_component_description") val description: String,
-    @SerialName("asset_component_manufacturer") val manufacturer: String = "",
-    @SerialName("asset_component_price") val price: String,
-    @SerialName("asset_component_purchase_date") val purchaseDate: String,
-    @SerialName("asset_component_dealer") val dealer: String = "",
-)
-
-@Serializable
-data class AssetComponentUpdatePayload(
-    @SerialName("asset_component_description") val description: String,
-    @SerialName("asset_component_manufacturer") val manufacturer: String = "",
-    @SerialName("asset_component_price") val price: String,
-    @SerialName("asset_component_purchase_date") val purchaseDate: String,
-    @SerialName("asset_component_dealer") val dealer: String = "",
-)
-
-@Serializable
-data class AssetCommentCreatePayload(
-    @SerialName("asset_id") val assetId: String,
-    @SerialName("asset_comment_text") val text: String,
-    @SerialName("asset_comment_date") val date: String,
-)
-
-@Serializable
-data class AssetCommentUpdatePayload(
-    @SerialName("asset_comment_text") val text: String,
-    @SerialName("asset_comment_date") val date: String,
+data class AssetCommentPayload(
+    @SerialName("parent_id") val parentId: String = "",
+    @SerialName("comment_text") val text: String,
+    @SerialName("comment_date") val date: String,
 )
 
 // --- Body measurements (mcfx-urs/urs-android#128) ---

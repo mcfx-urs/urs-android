@@ -48,11 +48,10 @@ enum class OutboxStatus { PENDING, SYNCING, FAILED }
  * [OutboxTrackerDomainCreatePayload]/[OutboxTrackerDomainUpdatePayload]/
  * [OutboxTrackerDomainDeletePayload] for [TYPE_CREATE_TRACKER_DOMAIN]/
  * [TYPE_UPDATE_TRACKER_DOMAIN]/[TYPE_DELETE_TRACKER_DOMAIN],
- * [OutboxAssetPayload]/[OutboxAssetUpdatePayload]/[OutboxAssetDeletePayload]
- * for [TYPE_CREATE_ASSET]/[TYPE_UPDATE_ASSET]/[TYPE_DELETE_ASSET],
- * [OutboxAssetComponentPayload]/[OutboxAssetComponentUpdatePayload]/
- * [OutboxAssetComponentDeletePayload] for [TYPE_CREATE_ASSET_COMPONENT]/
- * [TYPE_UPDATE_ASSET_COMPONENT]/[TYPE_DELETE_ASSET_COMPONENT],
+ * [OutboxAssetItemPayload]/[OutboxAssetItemUpdatePayload]/[OutboxAssetItemDeletePayload]
+ * for [TYPE_CREATE_ASSET_ITEM]/[TYPE_UPDATE_ASSET_ITEM]/[TYPE_DELETE_ASSET_ITEM],
+ * [OutboxAssetSetPayload]/[OutboxAssetSetUpdatePayload]/[OutboxAssetSetDeletePayload]
+ * for [TYPE_CREATE_ASSET_SET]/[TYPE_UPDATE_ASSET_SET]/[TYPE_DELETE_ASSET_SET],
  * [OutboxAssetCommentPayload]/[OutboxAssetCommentUpdatePayload]/
  * [OutboxAssetCommentDeletePayload] for [TYPE_CREATE_ASSET_COMMENT]/
  * [TYPE_UPDATE_ASSET_COMMENT]/[TYPE_DELETE_ASSET_COMMENT],
@@ -129,12 +128,12 @@ data class OutboxMutationEntity(
         const val TYPE_CREATE_TRACKER_DOMAIN = "CREATE_TRACKER_DOMAIN"
         const val TYPE_UPDATE_TRACKER_DOMAIN = "UPDATE_TRACKER_DOMAIN"
         const val TYPE_DELETE_TRACKER_DOMAIN = "DELETE_TRACKER_DOMAIN"
-        const val TYPE_CREATE_ASSET = "CREATE_ASSET"
-        const val TYPE_UPDATE_ASSET = "UPDATE_ASSET"
-        const val TYPE_DELETE_ASSET = "DELETE_ASSET"
-        const val TYPE_CREATE_ASSET_COMPONENT = "CREATE_ASSET_COMPONENT"
-        const val TYPE_UPDATE_ASSET_COMPONENT = "UPDATE_ASSET_COMPONENT"
-        const val TYPE_DELETE_ASSET_COMPONENT = "DELETE_ASSET_COMPONENT"
+        const val TYPE_CREATE_ASSET_ITEM = "CREATE_ASSET_ITEM"
+        const val TYPE_UPDATE_ASSET_ITEM = "UPDATE_ASSET_ITEM"
+        const val TYPE_DELETE_ASSET_ITEM = "DELETE_ASSET_ITEM"
+        const val TYPE_CREATE_ASSET_SET = "CREATE_ASSET_SET"
+        const val TYPE_UPDATE_ASSET_SET = "UPDATE_ASSET_SET"
+        const val TYPE_DELETE_ASSET_SET = "DELETE_ASSET_SET"
         const val TYPE_CREATE_ASSET_COMMENT = "CREATE_ASSET_COMMENT"
         const val TYPE_UPDATE_ASSET_COMMENT = "UPDATE_ASSET_COMMENT"
         const val TYPE_DELETE_ASSET_COMMENT = "DELETE_ASSET_COMMENT"

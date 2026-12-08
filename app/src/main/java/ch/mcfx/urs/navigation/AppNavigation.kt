@@ -38,6 +38,7 @@ import androidx.navigation.navDeepLink
 import ch.mcfx.urs.R
 import ch.mcfx.urs.UrsApplication
 import ch.mcfx.urs.assets.AssetAddScreen
+import ch.mcfx.urs.assets.AssetSetScreen
 import ch.mcfx.urs.assets.AssetsRoutes
 import ch.mcfx.urs.body.BodyEditScreen
 import ch.mcfx.urs.body.BodyRoutes
@@ -512,19 +513,52 @@ fun AppNavigation(onNavControllerReady: (NavHostController) -> Unit = {}) {
                     }
                     composable(Destination.ASSETS.route) {
                         AssetsScreen(
-                            onAddAsset = { navController.navigate(AssetsRoutes.ADD) },
-                            onEditAsset = { assetId -> navController.navigate(AssetsRoutes.edit(assetId)) },
+                            onAddItem = { navController.navigate(AssetsRoutes.add()) },
+                            onEditItem = { itemId -> navController.navigate(AssetsRoutes.edit(itemId)) },
+                            onDuplicateItem = { itemId -> navController.navigate(AssetsRoutes.add(fromItemId = itemId)) },
+                            onOpenSet = { setId -> navController.navigate(AssetsRoutes.set(setId)) },
+                            onAddItemToSet = { setId -> navController.navigate(AssetsRoutes.add(setId = setId)) },
                         )
                     }
-                    composable(AssetsRoutes.ADD) {
-                        AssetAddScreen(onDone = { navController.popBackStack() })
+                    composable(
+                        route = AssetsRoutes.ADD,
+                        arguments = listOf(
+                            navArgument("setId") {
+                                type = NavType.StringType
+                                nullable = true
+                                defaultValue = null
+                            },
+                            navArgument("fromItemId") {
+                                type = NavType.StringType
+                                nullable = true
+                                defaultValue = null
+                            },
+                        ),
+                    ) { backStackEntry ->
+                        AssetAddScreen(
+                            setId = backStackEntry.arguments?.getString("setId"),
+                            fromItemId = backStackEntry.arguments?.getString("fromItemId")?.toLongOrNull(),
+                            onDone = { navController.popBackStack() },
+                        )
                     }
                     composable(
                         route = AssetsRoutes.EDIT,
-                        arguments = listOf(navArgument("assetId") { type = NavType.LongType }),
+                        arguments = listOf(navArgument("itemId") { type = NavType.LongType }),
                     ) { backStackEntry ->
-                        val assetId = backStackEntry.arguments?.getLong("assetId") ?: return@composable
-                        AssetAddScreen(assetId = assetId, onDone = { navController.popBackStack() })
+                        val itemId = backStackEntry.arguments?.getLong("itemId") ?: return@composable
+                        AssetAddScreen(itemId = itemId, onDone = { navController.popBackStack() })
+                    }
+                    composable(
+                        route = AssetsRoutes.SET,
+                        arguments = listOf(navArgument("setId") { type = NavType.LongType }),
+                    ) { backStackEntry ->
+                        val setId = backStackEntry.arguments?.getLong("setId") ?: return@composable
+                        AssetSetScreen(
+                            setId = setId,
+                            onDone = { navController.popBackStack() },
+                            onEditItem = { itemId -> navController.navigate(AssetsRoutes.edit(itemId)) },
+                            onAddItemToSet = { publicId -> navController.navigate(AssetsRoutes.add(setId = publicId)) },
+                        )
                     }
                     composable(Destination.BODY.route) {
                         BodyScreen(
@@ -742,6 +776,8 @@ private val JOURNAL_ROUTE_LABELS = mapOf(
 
 private val ASSETS_ROUTE_LABELS = mapOf(
     AssetsRoutes.ADD to R.string.assets_add_title,
+    AssetsRoutes.EDIT to R.string.assets_edit_title,
+    AssetsRoutes.SET to R.string.assets_set_title,
 )
 
 private val BODY_ROUTE_LABELS = mapOf(

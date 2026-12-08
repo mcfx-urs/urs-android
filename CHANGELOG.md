@@ -8,6 +8,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Added
 
 - Inventory: the product sheet adds the product to a chosen shopping list, skipping lists it is already on, with Undo (#142)
+- Assets: set screen with name, description, items, "+ item", comments and a delete sheet that keeps or deletes the items; the item form has a set picker with "New set…", brand and dealer suggestions, and items can be duplicated from the long-press sheet (#141)
+
+### Changed
+
+- Assets: items with brand, model, description, optional price and an optional set replace assets with components; the list groups items by set with loose items sorted in between, the set header shows status and the sum of the visible items, and the total shows how many items have no price; the local database is rebuilt on update, so unsynced changes are lost (#141)
 
 ## [1.15.0] - 2026-12-03
 

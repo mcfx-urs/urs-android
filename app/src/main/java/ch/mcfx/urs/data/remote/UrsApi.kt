@@ -541,21 +541,31 @@ interface UrsApi {
     @DELETE("api/v1/kanban/checklist-item/{id}")
     suspend fun deleteKanbanChecklistItem(@Path("id") id: String)
 
-    @POST("api/v1/asset")
-    suspend fun createAsset(@Body payload: AssetCreatePayload): AssetDto
+    @POST("api/v1/asset-item")
+    suspend fun createAssetItem(@Body payload: AssetItemPayload): AssetItemDto
 
-    @GET("api/v1/asset")
-    suspend fun getAssets(): List<AssetDto>
+    /** Delta form of the item list: items changed after the cursor (`"0"` = full). */
+    @GET("api/v1/asset-item")
+    suspend fun getAssetItemsDelta(@Query("since") since: String): ch.mcfx.urs.data.sync.DeltaDto<AssetItemDto>
 
-    /** Delta form of [getAssets]: complete assets changed after the cursor (`"0"` = full). */
-    @GET("api/v1/asset")
-    suspend fun getAssetsDelta(@Query("since") since: String): ch.mcfx.urs.data.sync.DeltaDto<AssetDto>
+    @PUT("api/v1/asset-item/{id}")
+    suspend fun updateAssetItem(@Path("id") id: String, @Body payload: AssetItemPayload)
 
-    @PUT("api/v1/asset/{id}")
-    suspend fun updateAsset(@Path("id") id: String, @Body payload: AssetUpdatePayload)
+    @DELETE("api/v1/asset-item/{id}")
+    suspend fun deleteAssetItem(@Path("id") id: String)
 
-    @DELETE("api/v1/asset/{id}")
-    suspend fun deleteAsset(@Path("id") id: String)
+    @POST("api/v1/asset-set")
+    suspend fun createAssetSet(@Body payload: AssetSetPayload): AssetSetDto
+
+    @GET("api/v1/asset-set")
+    suspend fun getAssetSetsDelta(@Query("since") since: String): ch.mcfx.urs.data.sync.DeltaDto<AssetSetDto>
+
+    @PUT("api/v1/asset-set/{id}")
+    suspend fun updateAssetSet(@Path("id") id: String, @Body payload: AssetSetPayload)
+
+    /** [items] is `keep` (items stay without a set) or `delete`. */
+    @DELETE("api/v1/asset-set/{id}")
+    suspend fun deleteAssetSet(@Path("id") id: String, @Query("items") items: String)
 
     @POST("api/v1/body-measurement")
     suspend fun createBodyMeasurement(@Body payload: BodyMeasurementDto): BodyMeasurementDto
@@ -592,23 +602,14 @@ interface UrsApi {
     @DELETE("api/v1/reminder/{id}")
     suspend fun deleteUserReminder(@Path("id") id: String)
 
-    @POST("api/v1/asset-component")
-    suspend fun createAssetComponent(@Body payload: AssetComponentCreatePayload): AssetComponentDto
+    @POST("api/v1/asset-{kind}-comment")
+    suspend fun createAssetComment(@Path("kind") kind: String, @Body payload: AssetCommentPayload): AssetCommentDto
 
-    @PUT("api/v1/asset-component/{id}")
-    suspend fun updateAssetComponent(@Path("id") id: String, @Body payload: AssetComponentUpdatePayload)
+    @PUT("api/v1/asset-{kind}-comment/{id}")
+    suspend fun updateAssetComment(@Path("kind") kind: String, @Path("id") id: String, @Body payload: AssetCommentPayload)
 
-    @DELETE("api/v1/asset-component/{id}")
-    suspend fun deleteAssetComponent(@Path("id") id: String)
-
-    @POST("api/v1/asset-comment")
-    suspend fun createAssetComment(@Body payload: AssetCommentCreatePayload): AssetCommentDto
-
-    @PUT("api/v1/asset-comment/{id}")
-    suspend fun updateAssetComment(@Path("id") id: String, @Body payload: AssetCommentUpdatePayload)
-
-    @DELETE("api/v1/asset-comment/{id}")
-    suspend fun deleteAssetComment(@Path("id") id: String)
+    @DELETE("api/v1/asset-{kind}-comment/{id}")
+    suspend fun deleteAssetComment(@Path("kind") kind: String, @Path("id") id: String)
 
     @POST("api/v1/admin/restart")
     suspend fun restartServer()

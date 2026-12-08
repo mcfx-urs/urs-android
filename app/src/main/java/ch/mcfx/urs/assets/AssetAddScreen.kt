@@ -3,6 +3,8 @@ package ch.mcfx.urs.assets
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,9 +15,6 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
@@ -29,8 +28,9 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import ch.mcfx.urs.R
 import ch.mcfx.urs.data.AssetCategory
 import ch.mcfx.urs.data.local.AssetCommentEntity
-import ch.mcfx.urs.data.local.AssetComponentEntity
-import ch.mcfx.urs.data.local.AssetEntity
+import ch.mcfx.urs.data.local.AssetItemEntity
+import ch.mcfx.urs.data.local.AssetSetEntity
+import ch.mcfx.urs.data.local.publicId
 import ch.mcfx.urs.data.toRaw
 import ch.mcfx.urs.ui.components.UrsButton
 import ch.mcfx.urs.ui.components.UrsDateField
@@ -43,65 +43,120 @@ import ch.mcfx.urs.ui.components.UrsTextField
 import ch.mcfx.urs.ui.components.ursFormScrollPadding
 import ch.mcfx.urs.ui.theme.UrsTheme
 import ch.mcfx.urs.ui.tokens.Spacing
-import java.util.Locale
 
 private val FormErrorColor = Color(0xFFD64545)
 
 @Composable
 fun AssetAddScreen(
     onDone: () -> Unit,
-    /** Null creates a new asset; set edits that existing row (see [AssetsViewModel.openFormForEdit]). */
-    assetId: Long? = null,
+    /** Null creates a new item; set edits that existing row. */
+    itemId: Long? = null,
+    /** Pre-selects this set (publicId) for a new item. */
+    setId: String? = null,
+    /** Copies the fields of this item into a new one. */
+    fromItemId: Long? = null,
     viewModel: AssetsViewModel = viewModel(factory = AssetsViewModel.Factory),
 ) {
-    val formState by viewModel.formState.collectAsStateWithLifecycle()
-    val showForm by viewModel.showForm.collectAsStateWithLifecycle()
-    val components by viewModel.components.collectAsStateWithLifecycle()
+    val form by viewModel.formState.collectAsStateWithLifecycle()
+    val ready by viewModel.formReady.collectAsStateWithLifecycle()
+    val done by viewModel.formDone.collectAsStateWithLifecycle()
+    val sets by viewModel.sets.collectAsStateWithLifecycle()
     val comments by viewModel.comments.collectAsStateWithLifecycle()
+    val newComment by viewModel.newComment.collectAsStateWithLifecycle()
+    val brandSuggestions by viewModel.brandSuggestions.collectAsStateWithLifecycle()
+    val dealerSuggestions by viewModel.dealerSuggestions.collectAsStateWithLifecycle()
 
-    LaunchedEffect(Unit) { if (assetId != null) viewModel.openFormForEdit(assetId) else viewModel.openForm() }
-
-    var hasOpened by remember { mutableStateOf(false) }
-    LaunchedEffect(showForm) {
-        if (showForm) {
-            hasOpened = true
-        } else if (hasOpened) {
-            onDone()
-        }
-    }
+    LaunchedEffect(Unit) { if (itemId != null) viewModel.openEdit(itemId) else viewModel.openNew(setId, fromItemId) }
+    LaunchedEffect(done) { if (done) onDone() }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        if (showForm) {
-            AssetForm(form = formState, components = components, comments = comments, viewModel = viewModel)
-        } else if (assetId != null) {
+        if (ready) {
+            ItemForm(
+                form = form,
+                sets = sets,
+                comments = comments,
+                newComment = newComment,
+                brandSuggestions = brandSuggestions,
+                dealerSuggestions = dealerSuggestions,
+                viewModel = viewModel,
+            )
+        } else {
             UrsProgressIndicator(Modifier.align(Alignment.Center))
         }
     }
 }
 
 @Composable
-private fun AssetForm(
-    form: AssetFormState,
-    components: List<AssetComponentEntity>,
+private fun ItemForm(
+    form: AssetItemFormState,
+    sets: List<AssetSetEntity>,
     comments: List<AssetCommentEntity>,
+    newComment: NewCommentInput,
+    brandSuggestions: List<String>,
+    dealerSuggestions: List<String>,
     viewModel: AssetsViewModel,
 ) {
     val focusManager = LocalFocusManager.current
-    val nextFieldAction = KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Next) })
+    val next = KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Next) })
+    val nextOptions = KeyboardOptions(imeAction = ImeAction.Next)
 
     Column(
         modifier = Modifier.ursFormScrollPadding(),
         verticalArrangement = Arrangement.spacedBy(Spacing.m),
     ) {
         UrsTextField(
-            value = form.name,
-            onValueChange = viewModel::setName,
-            label = stringResource(R.string.assets_name),
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-            keyboardActions = nextFieldAction,
-            singleLine = true,
+            value = form.brand,
+            onValueChange = viewModel::setBrand,
+            label = stringResource(R.string.assets_brand),
+            keyboardOptions = nextOptions,
+            keyboardActions = next,
             modifier = Modifier.fillMaxWidth(),
         )
+        SuggestionRow(brandSuggestions, viewModel::setBrand)
+        UrsTextField(
+            value = form.model,
+            onValueChange = viewModel::setModel,
+            label = stringResource(R.string.assets_model),
+            keyboardOptions = nextOptions,
+            keyboardActions = next,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        UrsTextField(
+            value = form.description,
+            onValueChange = viewModel::setDescription,
+            label = stringResource(R.string.assets_description),
+            keyboardOptions = nextOptions,
+            keyboardActions = next,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        if (form.model.isBlank() && form.description.isBlank()) {
+            UrsText(stringResource(R.string.assets_model_or_description_hint), style = UrsTheme.typography.caption, color = UrsTheme.colors.onSurfaceMuted)
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.m)) {
+            UrsTextField(
+                value = form.price,
+                onValueChange = viewModel::setPrice,
+                label = stringResource(R.string.assets_price),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
+                keyboardActions = next,
+                modifier = Modifier.weight(1f),
+            )
+            UrsDateField(
+                value = form.purchaseDate,
+                onValueChange = viewModel::setPurchaseDate,
+                label = stringResource(R.string.assets_purchase_date),
+                modifier = Modifier.weight(1f),
+            )
+        }
+        UrsTextField(
+            value = form.dealer,
+            onValueChange = viewModel::setDealer,
+            label = stringResource(R.string.assets_dealer),
+            keyboardOptions = nextOptions,
+            keyboardActions = next,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        SuggestionRow(dealerSuggestions, viewModel::setDealer)
         UrsDropdownField(
             label = stringResource(R.string.assets_category),
             options = AssetCategory.entries,
@@ -114,16 +169,16 @@ private fun AssetForm(
             value = form.location,
             onValueChange = viewModel::setLocation,
             label = stringResource(R.string.assets_location),
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-            keyboardActions = nextFieldAction,
-            singleLine = true,
+            keyboardOptions = nextOptions,
+            keyboardActions = next,
             modifier = Modifier.fillMaxWidth(),
         )
+        SetPicker(form = form, sets = sets, viewModel = viewModel)
         if (form.isEditing) {
             val statusLabels = assetStatusLabels()
             UrsDropdownField(
                 label = stringResource(R.string.assets_status),
-                options = listOf(AssetEntity.STATUS_ACTIVE, AssetEntity.STATUS_SOLD, AssetEntity.STATUS_DISPOSED, AssetEntity.STATUS_LOST),
+                options = AssetItemEntity.STATUSES,
                 selectedLabel = statusLabels.getValue(form.status),
                 optionLabel = { statusLabels.getValue(it) },
                 onSelect = viewModel::setStatus,
@@ -134,10 +189,14 @@ private fun AssetForm(
         TagsEditor(form = form, viewModel = viewModel)
 
         if (form.isEditing) {
-            ComponentsEditor(components = components, form = form, viewModel = viewModel)
-            CommentsEditor(comments = comments, form = form, viewModel = viewModel)
-        } else {
-            FirstComponentSection(form = form, viewModel = viewModel)
+            AssetCommentsEditor(
+                comments = comments,
+                newComment = newComment,
+                onTextChange = viewModel::setNewCommentText,
+                onDateChange = viewModel::setNewCommentDate,
+                onAdd = viewModel::addComment,
+                onDelete = viewModel::deleteComment,
+            )
         }
 
         if (form.submitFailed) {
@@ -153,22 +212,43 @@ private fun AssetForm(
     }
 }
 
-// Plain lookup map, not a per-call @Composable function — UrsDropdownField's
-// optionLabel is a plain (T) -> String lambda, which can't invoke
-// stringResource itself. Duplicated (file-private) in AssetsScreen.kt too.
 @Composable
-private fun assetStatusLabels(): Map<String, String> = mapOf(
-    AssetEntity.STATUS_ACTIVE to stringResource(R.string.assets_status_active),
-    AssetEntity.STATUS_SOLD to stringResource(R.string.assets_status_sold),
-    AssetEntity.STATUS_DISPOSED to stringResource(R.string.assets_status_disposed),
-    AssetEntity.STATUS_LOST to stringResource(R.string.assets_status_lost),
-)
+private fun SetPicker(form: AssetItemFormState, sets: List<AssetSetEntity>, viewModel: AssetsViewModel) {
+    val noneLabel = stringResource(R.string.assets_set_none)
+    val newLabel = stringResource(R.string.assets_set_new)
+    val names = sets.associate { it.publicId to it.name }
+    val options: List<SetChoice> = listOf(SetChoice.None) + sets.map { SetChoice.Existing(it.publicId) } + SetChoice.New
+    val label: (SetChoice) -> String = { choice ->
+        when (choice) {
+            SetChoice.None -> noneLabel
+            SetChoice.New -> newLabel
+            is SetChoice.Existing -> names[choice.setId] ?: noneLabel
+        }
+    }
+    UrsDropdownField(
+        label = stringResource(R.string.assets_set),
+        options = options,
+        selectedLabel = label(form.setChoice),
+        optionLabel = label,
+        onSelect = viewModel::setSetChoice,
+        modifier = Modifier.fillMaxWidth(),
+    )
+    if (form.setChoice == SetChoice.New) {
+        UrsTextField(
+            value = form.newSetName,
+            onValueChange = viewModel::setNewSetName,
+            label = stringResource(R.string.assets_set_new_name),
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+}
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun TagsEditor(form: AssetFormState, viewModel: AssetsViewModel) {
+private fun TagsEditor(form: AssetItemFormState, viewModel: AssetsViewModel) {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
         if (form.tags.isNotEmpty()) {
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                 form.tags.forEach { tag ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         UrsPill(text = tag)
@@ -185,167 +265,8 @@ private fun TagsEditor(form: AssetFormState, viewModel: AssetsViewModel) {
             value = form.tagInput,
             onValueChange = viewModel::setTagInput,
             label = stringResource(R.string.assets_field_tags),
-            singleLine = true,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { viewModel.addTag(form.tagInput) }),
-            modifier = Modifier.fillMaxWidth(),
-        )
-    }
-}
-
-@Composable
-private fun FirstComponentSection(form: AssetFormState, viewModel: AssetsViewModel) {
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.m)) {
-        UrsText(stringResource(R.string.assets_first_purchase), style = UrsTheme.typography.caption, color = UrsTheme.colors.onSurfaceMuted)
-        UrsTextField(
-            value = form.firstComponent.description,
-            onValueChange = viewModel::setFirstComponentDescription,
-            label = stringResource(R.string.assets_component_description),
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        UrsTextField(
-            value = form.firstComponent.manufacturer,
-            onValueChange = viewModel::setFirstComponentManufacturer,
-            label = stringResource(R.string.assets_component_manufacturer),
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.m)) {
-            UrsTextField(
-                value = form.firstComponent.price,
-                onValueChange = viewModel::setFirstComponentPrice,
-                label = stringResource(R.string.assets_component_price),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                singleLine = true,
-                modifier = Modifier.weight(1f),
-            )
-            UrsDateField(
-                value = form.firstComponent.purchaseDate,
-                onValueChange = viewModel::setFirstComponentPurchaseDate,
-                label = stringResource(R.string.assets_component_date),
-                modifier = Modifier.weight(1f),
-            )
-        }
-        UrsTextField(
-            value = form.firstComponent.dealer,
-            onValueChange = viewModel::setFirstComponentDealer,
-            label = stringResource(R.string.assets_component_dealer),
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-        )
-    }
-}
-
-@Composable
-private fun ComponentsEditor(components: List<AssetComponentEntity>, form: AssetFormState, viewModel: AssetsViewModel) {
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-        UrsText(stringResource(R.string.assets_components), style = UrsTheme.typography.caption, color = UrsTheme.colors.onSurfaceMuted)
-        components.forEach { component ->
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Spacing.s),
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    UrsText(component.description, style = UrsTheme.typography.body)
-                    UrsText(
-                        String.format(Locale.US, "CHF %.2f · %s", component.price.toDoubleOrNull() ?: 0.0, component.purchaseDate),
-                        style = UrsTheme.typography.caption,
-                        color = UrsTheme.colors.onSurfaceMuted,
-                    )
-                }
-                UrsIconButton(
-                    onClick = { viewModel.deleteComponent(component) },
-                    contentDescription = stringResource(R.string.assets_component_delete),
-                    imageVector = Icons.Filled.Close,
-                )
-            }
-        }
-        UrsTextField(
-            value = form.newComponentInput.description,
-            onValueChange = viewModel::setNewComponentDescription,
-            label = stringResource(R.string.assets_component_description),
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        UrsTextField(
-            value = form.newComponentInput.manufacturer,
-            onValueChange = viewModel::setNewComponentManufacturer,
-            label = stringResource(R.string.assets_component_manufacturer),
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.m)) {
-            UrsTextField(
-                value = form.newComponentInput.price,
-                onValueChange = viewModel::setNewComponentPrice,
-                label = stringResource(R.string.assets_component_price),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                singleLine = true,
-                modifier = Modifier.weight(1f),
-            )
-            UrsDateField(
-                value = form.newComponentInput.purchaseDate,
-                onValueChange = viewModel::setNewComponentPurchaseDate,
-                label = stringResource(R.string.assets_component_date),
-                modifier = Modifier.weight(1f),
-            )
-        }
-        UrsTextField(
-            value = form.newComponentInput.dealer,
-            onValueChange = viewModel::setNewComponentDealer,
-            label = stringResource(R.string.assets_component_dealer),
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        UrsButton(
-            text = stringResource(R.string.assets_component_add),
-            onClick = viewModel::addComponent,
-            enabled = form.newComponentInput.isValid,
-            modifier = Modifier.fillMaxWidth(),
-        )
-    }
-}
-
-@Composable
-private fun CommentsEditor(comments: List<AssetCommentEntity>, form: AssetFormState, viewModel: AssetsViewModel) {
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-        UrsText(stringResource(R.string.assets_comments), style = UrsTheme.typography.caption, color = UrsTheme.colors.onSurfaceMuted)
-        comments.forEach { comment ->
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Spacing.s),
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    UrsText(comment.text, style = UrsTheme.typography.body)
-                    UrsText(comment.date, style = UrsTheme.typography.caption, color = UrsTheme.colors.onSurfaceMuted)
-                }
-                UrsIconButton(
-                    onClick = { viewModel.deleteComment(comment) },
-                    contentDescription = stringResource(R.string.assets_comment_delete),
-                    imageVector = Icons.Filled.Close,
-                )
-            }
-        }
-        UrsTextField(
-            value = form.newCommentInput.text,
-            onValueChange = viewModel::setNewCommentText,
-            label = stringResource(R.string.assets_comment_add),
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        UrsDateField(
-            value = form.newCommentInput.date,
-            onValueChange = viewModel::setNewCommentDate,
-            label = stringResource(R.string.assets_component_date),
-            modifier = Modifier.fillMaxWidth(),
-        )
-        UrsButton(
-            text = stringResource(R.string.assets_comment_add),
-            onClick = viewModel::addComment,
-            enabled = form.newCommentInput.isValid,
             modifier = Modifier.fillMaxWidth(),
         )
     }

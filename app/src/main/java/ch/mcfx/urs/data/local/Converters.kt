@@ -34,7 +34,7 @@ class Converters {
     @TypeConverter
     fun toAssetCategory(value: String): AssetCategory = assetCategoryFromRaw(value)
 
-    // Plain JSON array, no per-item structure needed — AssetEntity.tags is
+    // Plain JSON array, no per-item structure needed — AssetItemEntity.tags is
     // the only List<String> column in this database so far.
     @TypeConverter
     fun fromStringList(value: List<String>): String = Json.encodeToString(value)

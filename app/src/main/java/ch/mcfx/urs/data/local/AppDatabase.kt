@@ -37,8 +37,8 @@ import androidx.room.TypeConverters
         KanbanCardEntity::class,
         KanbanChecklistItemEntity::class,
         TrackerDomainEntity::class,
-        AssetEntity::class,
-        AssetComponentEntity::class,
+        AssetItemEntity::class,
+        AssetSetEntity::class,
         AssetCommentEntity::class,
         BodyMeasurementEntity::class,
         UserReminderEntity::class,
@@ -142,7 +142,9 @@ import androidx.room.TypeConverters
     //      destructive-fallback handling as every bump above.
     // v44: user_reminder table (mcfx-urs/urs-android#126) — same destructive-fallback
     //      handling as every bump above.
-    version = 44,
+    // v45: asset/asset_component replaced by asset_item/asset_set, asset_comment gets a parent kind
+    //      (mcfx-urs/urs-android#141) — same destructive-fallback handling as every bump above.
+    version = 45,
     exportSchema = false,
 )
 @TypeConverters(Converters::class)
@@ -176,8 +178,8 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun kanbanCardDao(): KanbanCardDao
     abstract fun kanbanChecklistItemDao(): KanbanChecklistItemDao
     abstract fun trackerDomainDao(): TrackerDomainDao
-    abstract fun assetDao(): AssetDao
-    abstract fun assetComponentDao(): AssetComponentDao
+    abstract fun assetItemDao(): AssetItemDao
+    abstract fun assetSetDao(): AssetSetDao
     abstract fun assetCommentDao(): AssetCommentDao
     abstract fun bodyMeasurementDao(): BodyMeasurementDao
     abstract fun userReminderDao(): UserReminderDao

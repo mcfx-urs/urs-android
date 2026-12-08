@@ -3,40 +3,35 @@ package ch.mcfx.urs.data.local
 import kotlinx.serialization.Serializable
 
 /**
- * One inline initial component, queued as part of [OutboxAssetPayload] —
- * the backend's `POST /api/v1/asset` accepts these in the same request that
- * creates the asset, so a simple single-purchase asset is one outbox
- * mutation, not a create-then-N-more-mutations sequence. Added later
- * (editing an already-existing asset) goes through
- * [OutboxAssetComponentPayload] instead, same as Kanban checklist items.
+ * A queued item creation. [setId] is the set's [AssetSetEntity.publicId] as it
+ * stood when queued, resolved to the real id at replay time.
  */
 @Serializable
-data class OutboxAssetInitialComponent(
-    val description: String,
-    val manufacturer: String = "",
-    val price: String,
-    val purchaseDate: String,
+data class OutboxAssetItemPayload(
+    val setId: String? = null,
+    val brand: String = "",
+    val model: String = "",
+    val description: String = "",
+    val price: String? = null,
+    val purchaseDate: String? = null,
     val dealer: String = "",
-)
-
-@Serializable
-data class OutboxAssetPayload(
-    val name: String,
     val category: String,
     val location: String = "",
+    val status: String,
     val tags: List<String> = emptyList(),
-    val components: List<OutboxAssetInitialComponent> = emptyList(),
 )
 
-/**
- * Identifies its target by the asset's stable local row id — same
- * "resolved at replay time" shape as [OutboxNoteUpdatePayload]. Never
- * touches components/comments (see the dedicated payload types below).
- */
+/** Identifies its target by the item's stable local row id, resolved at replay time. */
 @Serializable
-data class OutboxAssetUpdatePayload(
-    val localAssetId: Long,
-    val name: String,
+data class OutboxAssetItemUpdatePayload(
+    val localItemId: Long,
+    val setId: String? = null,
+    val brand: String = "",
+    val model: String = "",
+    val description: String = "",
+    val price: String? = null,
+    val purchaseDate: String? = null,
+    val dealer: String = "",
     val category: String,
     val location: String = "",
     val status: String,
@@ -44,4 +39,14 @@ data class OutboxAssetUpdatePayload(
 )
 
 @Serializable
-data class OutboxAssetDeletePayload(val serverId: String)
+data class OutboxAssetItemDeletePayload(val serverId: String)
+
+@Serializable
+data class OutboxAssetSetPayload(val name: String, val description: String = "")
+
+@Serializable
+data class OutboxAssetSetUpdatePayload(val localSetId: Long, val name: String, val description: String = "")
+
+/** [deleteItems] deletes the set's items with it; otherwise they stay without a set. */
+@Serializable
+data class OutboxAssetSetDeletePayload(val serverId: String, val deleteItems: Boolean)
